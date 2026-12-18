@@ -337,7 +337,7 @@ function overlays0(c,sc){if(KIND==='lash'&&mode!=='measure'){const m=c.getTransf
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.93;c.drawImage(LY,0,0);c.restore()}
  if(KIND==='brow'&&mode!=='measure'){ensureBrows();SIDES.forEach(s=>renderBrow(c,s,sc))}
  if(KIND==='liner'&&mode!=='measure')SIDES.forEach(s=>renderLiner(c,s))}
-function guides(c,sc){const lw=1.4/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px "Be Vietnam Pro"`;
+function guides(c,sc){const lw=.8/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px "Be Vietnam Pro"`;
  // 3 tầng mặt
  const ys=[L.hair,L.glab,L.nose,L.chin].map(p=>p[1]),x0=Math.min(L.R.out[0],L.Lf.out[0])-IW*.08,x1=Math.max(L.R.out[0],L.Lf.out[0])+IW*.08;
  c.setLineDash([6/sc,5/sc]);c.strokeStyle='rgba(255,255,255,.85)';ys.forEach(y=>{c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()});
@@ -351,14 +351,14 @@ function guides(c,sc){const lw=1.4/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px
   ln(E.wing,E.out,'rgba(214,60,110,.9)');
   c.strokeStyle='rgba(255,255,255,.7)';c.beginPath();c.moveTo(E.in[0],E.in[1]);c.lineTo(E.out[0],E.out[1]);c.stroke()});
  c.restore()}
-function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?1:2)/sc;c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
- const line=(x0,y0,x1,y1,col,sel)=>{c.lineWidth=lw+1.6/sc;c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?.5:1)/sc;c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
+ const line=(x0,y0,x1,y1,col,sel)=>{c.lineWidth=lw+.8/sc;c.strokeStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
   c.lineWidth=lw;c.strokeStyle=sel?'#f0a3bb':col;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
- if(G.grid){const st=IW/G.gridN;c.lineWidth=.8/sc;c.strokeStyle='rgba(255,255,255,.45)';c.beginPath();for(let k=-G.gridN*2;k<=G.gridN*2;k++){c.moveTo(k*st,-X);c.lineTo(k*st,X);c.moveTo(-X,k*st);c.lineTo(X,k*st)}c.stroke()}
+ if(G.grid){const st=IW/G.gridN;c.lineWidth=.5/sc;c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();for(let k=-G.gridN*2;k<=G.gridN*2;k++){c.moveTo(k*st,-X);c.lineTo(k*st,X);c.moveTo(-X,k*st);c.lineTo(X,k*st)}c.stroke()}
  G.hl.forEach((o,i)=>line(-X,o.y,X,o.y,'#fff',G.sel==='hl'+i));
  G.vp.forEach((o,i)=>{line(o.x,-X,o.x,X,'#fff',G.sel==='vp'+i);line(-o.x,-X,-o.x,X,'#fff',G.sel==='vp'+i)});
  G.arcs.forEach((o,i)=>{[1,-1].forEach(f=>{const a=[o.a[0]*f,o.a[1]],m=[o.m[0]*f,o.m[1]],b=[o.b[0]*f,o.b[1]];const cc=ctrlThrough(a,m,b);
-  c.lineWidth=lw+1.6/sc;c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(cc[0],cc[1],b[0],b[1]);c.stroke();
+  c.lineWidth=lw+.8/sc;c.strokeStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(cc[0],cc[1],b[0],b[1]);c.stroke();
   c.lineWidth=lw;c.strokeStyle=G.sel==='ar'+i?'#f0a3bb':'#fff';c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(cc[0],cc[1],b[0],b[1]);c.stroke()})});
  const T3=[['hair','Chân tóc'],['brow','Chân mày'],['nose','Chân mũi'],['chin','Cằm']];
  if(G.t3on)T3.forEach(([k])=>line(-X,G.t3[k],X,G.t3[k],'#f2b533',G.sel==='t3'+k));
@@ -373,7 +373,7 @@ function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?1:2
    c.fillStyle=ok?'rgba(46,125,79,.88)':'rgba(176,106,18,.92)';c.fillRect(x-tw/2-5/sc,t.y-fs-14/sc,tw+10/sc,fs+8/sc);c.fillStyle='#fff';c.fillText(tx,x-tw/2,t.y-12/sc)}
   xs.forEach((x,i)=>{const tw=c.measureText(NM[i]).width,yy=t.y+(i%2?62:36)/sc;c.fillStyle='rgba(42,23,21,.75)';c.fillRect(x-tw/2-4/sc,yy-fs,tw+8/sc,fs+6/sc);c.fillStyle='#5fd3c4';c.fillText(NM[i],x-tw/2,yy)})}
  line(0,-X,0,X,'#e8343f',G.sel==='O');
- if(edit&&!G.lock){const dot=(x,y,col)=>{c.beginPath();c.arc(x,y,DOT/sc,0,7);c.lineWidth=2.6/sc;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();c.lineWidth=1.4/sc;c.strokeStyle='#fff';c.stroke();c.beginPath();c.arc(x,y,Math.max(.8,DOT*.18)/sc,0,7);c.fillStyle=col;c.fill()};
+ if(edit&&!G.lock){const dot=(x,y,col)=>{c.beginPath();c.arc(x,y,DOT/sc,0,7);c.lineWidth=1.5/sc;c.strokeStyle='rgba(0,0,0,.3)';c.stroke();c.lineWidth=.8/sc;c.strokeStyle='#fff';c.stroke();c.beginPath();c.arc(x,y,Math.max(.6,DOT*.16)/sc,0,7);c.fillStyle=col;c.fill()};
   const R=IH*.3,S=G.sel||'';if(S==='O'){dot(0,0,'#e8343f');dot(0,-R,'#e8343f');c.beginPath();c.arc(0,-R,3/sc,0,7);c.fillStyle='#e8343f';c.fill()}
   const yv=-IH*.18;G.vp.forEach((o,i)=>{if(S==='vp'+i){dot(o.x,yv,'#c2335f');dot(-o.x,yv,'#c2335f')}});
   G.hl.forEach((o,i)=>{if(S==='hl'+i)dot(IW*.3,o.y,'#c2335f')});
@@ -419,7 +419,7 @@ function draw(){const W=cv.clientWidth,Hh=cv.clientHeight;dpr=devicePixelRatio||
  if(mode==='measure'&&msub==='points'&&showPts)guides(ctx,view.s);
  mmLabels(ctx,view.s);
  if(G&&(mode==='measure'&&msub==='lines'||G.show&&showPts))gLines(ctx,view.s,mode==='measure'&&msub==='lines'&&showPts&&!split);
- if((mode==='measure'?showPts:editPts)&&!split){handles().forEach(([k,p,t])=>{const r=DOT/view.s,on=drag&&drag.k===k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.lineWidth=2.6/view.s;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.lineWidth=1.4/view.s;ctx.strokeStyle=on?'#f0a3bb':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],Math.max(.8,DOT*.18)/view.s,0,7);ctx.fillStyle=on?'#f0a3bb':'#c2335f';ctx.fill();
+ if((mode==='measure'?showPts:editPts)&&!split){handles().forEach(([k,p,t])=>{const r=DOT/view.s,on=drag&&drag.k===k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.lineWidth=1.5/view.s;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.stroke();ctx.lineWidth=.8/view.s;ctx.strokeStyle=on?'#f0a3bb':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],Math.max(.6,DOT*.16)/view.s,0,7);ctx.fillStyle=on?'#f0a3bb':'#c2335f';ctx.fill();
   if(t&&mode==='measure')label(ctx,t,p[0]+(DOT+6)/view.s,p[1]-(DOT+3)/view.s,view.s)})}
  if(split){ctx.setTransform(dpr,0,0,dpr,0,0);const x=splitX*W;ctx.fillStyle='#fff';ctx.fillRect(x-1.5,0,3,Hh);ctx.beginPath();ctx.arc(x,Hh/2,16,0,7);ctx.fill();
   ctx.fillStyle='#5a2238';ctx.font='600 13px "Be Vietnam Pro"';ctx.textAlign='center';ctx.fillText('⇆',x,Hh/2+5);
@@ -614,9 +614,9 @@ function setMode(m){mode=m;editPts=false;setTimeout(ptsBtn);$('tabs').innerHTML=
  if(m!=='design'){BR.on=false;TB.on=false}
  const h=$('hint');clearTimeout(window._ht);if(!img){h.hidden=true}else{h.hidden=false;window._ht=setTimeout(()=>h.hidden=true,6000);h.textContent=mode==='measure'?(msub==='lines'?'Xoay trục đỏ cho thẳng mặt, rồi kéo các đường trắng vào đầu mày, đỉnh, đuôi, khóe mắt…':'Kéo từng chấm vào đúng vị trí trên mặt khách. Hai ngón tay để phóng to.'):EYEK?'Chọn mẫu bên cạnh. Muốn chỉnh vị trí thì bấm vào '+(KIND==='liner'?'viền mắt':'mi')+' để hiện chấm, bấm ra ngoài để ẩn.':'Chọn mẫu bên cạnh. Muốn chỉnh dáng thì bấm vào chân mày để hiện chấm, bấm ra ngoài để ẩn.'}
  panel();redraw()}
-let DOT=5;try{DOT=+localStorage.getItem('tnDot')||5}catch(e){}
-function dotSec(){return `<div class="sec"><h4>Cỡ chấm lấy điểm</h4>${rgI('Cỡ chấm','rDot',2,12,1,DOT,v=>v+'px')}<p class="note">Chấm nhỏ để thấy rõ điểm trên mặt khách, chấm to để dễ chạm.</p></div>`}
-function bindDot(){const i=$('rDot');if(i)i.oninput=()=>{DOT=+i.value;$('rDotV').textContent=DOT+'px';try{localStorage.setItem('tnDot',DOT)}catch(e){}redraw()}}
+let DOT=3.5;try{DOT=+localStorage.getItem('tnDot2')||3.5}catch(e){}
+function dotSec(){return `<div class="sec"><h4>Cỡ chấm lấy điểm</h4>${rgI('Cỡ chấm','rDot',1.5,12,.5,DOT,v=>v+'px')}<p class="note">Chấm nhỏ để thấy rõ điểm trên mặt khách, chấm to để dễ chạm.</p></div>`}
+function bindDot(){const i=$('rDot');if(i)i.oninput=()=>{DOT=+i.value;$('rDotV').textContent=DOT+'px';try{localStorage.setItem('tnDot2',DOT)}catch(e){}redraw()}}
 function bindAng(){bindDot();const i=$('rAng');if(i)i.oninput=()=>{fineAng=+i.value;$('rAngV').textContent=fineAng+'°';if(G&&!G.grid){G.grid=true;const b=document.querySelector('[data-g=grid]');if(b)b.classList.add('on')}applyFine()}}
 function t5Panel(){const el=$('t5m');if(!el||!G)return;const xs=G.t5.xs.slice().sort((a,b)=>a-b),tot=xs[5]-xs[0],pc=[0,1,2,3,4].map(i=>Math.round((xs[i+1]-xs[i])/tot*100));
  const eyeAvg=(pc[1]+pc[3])/2,gap=pc[2],ok=pc.every(v=>Math.abs(v-20)<=2);
