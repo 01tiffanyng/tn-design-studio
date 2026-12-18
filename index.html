@@ -799,8 +799,9 @@ async function refresh(){const {data}=await SB.auth.getSession();user=data.sessi
  if(!user){showGate();box.innerHTML='';return}
  if(gate){gate.remove();gate=null}
  try{const r=await SB.rpc('my_plan');if(r.data)plan=r.data}catch(e){}
- const pro=plan!=='basic',was=window.PRO;window.PRO=pro;if(was!==pro&&window.onPro)window.onPro();
- box.innerHTML=`<span class="em">${user.email}</span><span class="badge ${pro?'':'basic'}">${LBL[plan]||plan}</span>${pro?'':'<span class="em">Muốn dùng bản đầy đủ, liên hệ Tiffany.</span>'}${plan==='admin'?'<button class="tb" id="aAdm">👥 Quản lý học viên</button>':''}<button class="tb" id="aOut">Đăng xuất</button>`;
+ const TEST_ALL_FULL=true; // TẠM: mở bản đầy đủ cho mọi người test · đổi thành false để trở lại Basic/Full
+ const pro=TEST_ALL_FULL||plan!=='basic',was=window.PRO;window.PRO=pro;if(was!==pro&&window.onPro)window.onPro();
+ box.innerHTML=`<span class="em">${user.email}</span><span class="badge ${pro?'':'basic'}">${TEST_ALL_FULL&&plan==='basic'?'Đầy đủ · bản thử':(LBL[plan]||plan)}</span>${pro?'':'<span class="em">Muốn dùng bản đầy đủ, liên hệ Tiffany.</span>'}${plan==='admin'?'<button class="tb" id="aAdm">👥 Quản lý học viên</button>':''}<button class="tb" id="aOut">Đăng xuất</button>`;
  const o=document.getElementById('aOut');if(o)o.onclick=async()=>{await SB.auth.signOut();refresh()};
  const ad=document.getElementById('aAdm');if(ad)ad.onclick=admin}
 function showGate(){if(gate)return;gate=document.createElement('div');gate.className='amodal';gate.style.background='#5a2238';
