@@ -675,6 +675,49 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 })();
 </script>
 <style>
+.side{position:fixed;left:0;top:0;bottom:0;width:196px;z-index:40;background:var(--plum);color:#fbeee9;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.side h6{margin:6px 4px -6px;font:600 10.5px "Be Vietnam Pro";letter-spacing:.14em;text-transform:uppercase;color:#f0a3bb}
+.side .brand2{font:700 20px "Playfair Display",serif;padding:2px 4px 6px}.side .brand2 span{color:#f0a3bb}
+.side .kswitch,.side .tabs{display:flex;flex-direction:column;gap:4px;background:none;padding:0;border-radius:0}
+.side .kswitch .btn,.side .tabs button,.side .tb{width:100%;text-align:left;border-radius:10px;padding:10px 12px;font:500 14px "Be Vietnam Pro";background:transparent;border:0;color:#fbeee9;cursor:pointer}
+.side .kswitch .btn.on,.side .tabs button.on{background:#fbeee9;color:var(--plum);font-weight:600}
+.side .tb.on{background:#f0a3bb;color:var(--plum)}
+.side .kswitch .btn:hover,.side .tabs button:hover,.side .tb:hover{background:rgba(255,255,255,.1)}
+.side .langsw{align-self:flex-start}
+.side .tools{display:flex;flex-direction:column;gap:2px}
+.menuBtn{display:none;border:0;background:rgba(255,255,255,.14);color:#fbeee9;width:40px;height:36px;border-radius:10px;font-size:20px;cursor:pointer}
+.sideMask{display:none}
+@media (min-width:900px){.app{margin-left:196px;width:calc(100% - 196px)!important}.top{display:none!important}}
+@media (max-width:899px){
+ .side{transform:translateX(-105%);transition:transform .25s;box-shadow:8px 0 30px rgba(0,0,0,.3);width:240px}
+ .side.open{transform:none}
+ .sideMask.open{display:block;position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.35)}
+ .menuBtn{display:inline-block}
+ .top{flex-wrap:nowrap}
+}
+</style>
+<script>
+(()=>{const $=id=>document.getElementById(id);const top=document.querySelector('.top');
+ const side=document.createElement('nav');side.className='side';side.id='side';
+ const mask=document.createElement('div');mask.className='sideMask';document.body.append(mask,side);
+ const sec=t=>{const h=document.createElement('h6');h.textContent=t;side.appendChild(h)};
+ const b=document.createElement('div');b.className='brand2';b.innerHTML='TN <span>Design Studio</span>';side.appendChild(b);
+ sec('Dịch vụ');side.appendChild(top.querySelector('.kswitch'));
+ sec('Các bước');side.appendChild($('tabs'));
+ sec('Ảnh');const t=document.createElement('div');t.className='tools';side.appendChild(t);
+ ['bCamTop','bNew','bRot','bSplit','bPts','bSave','bPub'].forEach(id=>{const e=$(id);if(e)t.appendChild(e)});
+ sec('Ngôn ngữ');const l=top.querySelector('.langsw');if(l)side.appendChild(l);
+ const m=document.createElement('button');m.className='menuBtn';m.textContent='☰';m.setAttribute('aria-label','Menu');top.insertBefore(m,top.firstChild);
+ const close=()=>{side.classList.remove('open');mask.classList.remove('open')};
+ m.onclick=()=>{side.classList.add('open');mask.classList.add('open')};mask.onclick=close;
+ side.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.langsw'))setTimeout(close,120)});
+ // đánh dấu dịch vụ đang dùng
+ let k='lash';try{const q=new URLSearchParams(location.search).get('m')||sessionStorage.getItem('tnm');if(q)k=q}catch(e){}
+ side.querySelectorAll('.kswitch .btn').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+ setTimeout(()=>dispatchEvent(new Event('resize')),50);
+})();
+</script>
+<style>
 .cam{position:fixed;inset:0;z-index:80;background:#121010;color:#f3e9e4;display:flex;flex-direction:column;font-family:"Be Vietnam Pro",system-ui,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .cam .cbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:6px}
 .cam .cic{min-width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.08);color:#f3e9e4;font:600 13px inherit;font-family:inherit;cursor:pointer;display:grid;place-items:center;padding:0 8px}
