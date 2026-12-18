@@ -727,7 +727,7 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 .cam .cseg button.on{background:#f3e9e4;color:#2a1715}
 .cam .cseg button i{font-style:normal;font-size:10px;margin-left:4px;color:#7fbf8f}
 .cam .cwrap{flex:1;min-height:0;display:grid;place-items:center;padding:0 10px}
-.cam .cview{position:relative;border-radius:18px;overflow:hidden;background:#000}
+.cam .cview{position:relative;border-radius:18px;overflow:hidden;background:#000;touch-action:none}
 .cam video,.cam canvas.cov,.cam img.cshot,.cam img.cghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam video{transform:scale(var(--z,1));transform-origin:center}.cam video.mir{transform:scaleX(-1) scale(var(--z,1))}
 .cam img.cghost{pointer-events:none}
@@ -767,14 +767,14 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
   </div>
  </div>
  <div class="cbar" id="cTools" hidden style="justify-content:center;padding-top:0">
-  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button>
+  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button><button class="cic" id="cRot">↻ Xoay</button><button class="cic" id="cFlip">⇋ Lật</button><button class="cic" id="cRst">Đặt lại</button>
  </div>
  <div class="cwrap" id="cWrap"><div class="cview" id="cView">
   <video id="cVid" playsinline muted autoplay></video>
   <img class="cghost" id="cGhost" alt="" hidden>
   <img class="cshot" id="cShot" alt="" hidden>
   <canvas class="cov" id="cOv"></canvas>
-  <div class="ctip" id="cTip"></div>
+  <div class="ctip" id="cTip"></div><div class="ctip" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
   <div class="cgh" id="cGhB" hidden><span>Ảnh<br>trước</span><input type="range" id="cGhR" min="0" max="80" value="40"><span id="cGhV">40%</span></div>
   <div class="czoom" id="cZm"><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
   <div class="ccount" id="cCnt"></div>
@@ -783,7 +783,7 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
  </div></div>
  <div id="cLive">
   <div class="cguides" id="cGd">
-   <button data-g="front">Chính diện</button><button data-g="l34">Nghiêng 3/4 trái</button><button data-g="r34">Nghiêng 3/4 phải</button><button data-g="brow">Cận chân mày</button><button data-g="eye">Cận mắt / mi</button><button data-g="none">Tắt khung</button>
+   <button data-g="front">Chính diện</button><button data-g="upside">Nằm · ngược đầu</button><button data-g="diagL">3/4 chéo trái</button><button data-g="diagR">3/4 chéo phải</button><button data-g="side">Nằm ngang</button><button data-g="brows2">Cận 2 mày</button><button data-g="closed">Cận 1 mày · mắt nhắm</button><button data-g="browEye">Cận mày + mắt</button><button data-g="none">Tắt khung</button>
   </div>
   <div class="cbot">
    <div class="cthumb" id="cTh" title="Ảnh BEFORE / chọn ảnh">🖼</div>
@@ -796,11 +796,12 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 </div>
 <script>
 (()=>{const $=id=>document.getElementById(id);
-let stream=null,facing='environment',guide='front',timer=0,grid=false,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
+let stream=null,facing='environment',guide=(KIND==='brow'?'upside':'front'),timer=0,grid=false,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
 const BA={before:null,after:null,beforeGuide:null};
 const vid=$('cVid'),ov=$('cOv');
-const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',l34:'Khách xoay mặt sang trái, trùng nét vẽ',r34:'Khách xoay mặt sang phải, trùng nét vẽ',brow:'Chụp gần: 2 mày và mắt trùng nét vẽ',eye:'Chụp sát 1 mắt, mi trùng nét vẽ',none:'Giữ máy thẳng, đủ sáng'};
-function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':TIPS[guide]}
+const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',upside:'Khách nằm, đứng phía đầu khách chụp xuống',diagL:'Khách nằm, nghiêng mặt, chụp chéo',diagR:'Khách nằm, nghiêng mặt, chụp chéo',side:'Mặt khách nằm ngang trong khung',brows2:'Chụp gần 2 mày từ phía đầu khách',closed:'Khách nhắm mắt, chụp gần 1 mày',browEye:'Chụp gần 1 mày và mắt, nghiêng chéo',none:'Giữ máy thẳng, đủ sáng'};
+const TIP2='';
+function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':TIPS[guide]+(guide!=='none'?TIP2:'')}
 function setGuide(g){guide=g;document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
 function bz(p0,p1,p2,p3,t){const u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]}
 function brush(c,P,wmax,prof,a){const N=36,L=[],R=[];for(let i=0;i<=N;i++){const t=i/N,p=bz(...P,t),q=bz(...P,Math.min(1,t+.01)),r=bz(...P,Math.max(0,t-.01));
@@ -901,16 +902,53 @@ function drawArt(c,key,ox,oy,s,op,w){const A=ART[key];if(!A)return;const T=p=>[o
   for(let j=0;j<5;j++){const t=.62+j*.085,idx=Math.round((outerFirst?1-t:t)*(n-1)),p=lid[Math.max(0,Math.min(n-1,idx))];const len=(14+j*3)*(e.sx?.8:1),dx=e.lash*len*(.5+j*.12),dy=-len*(.85-j*.1);
    artLine(c,artPts([p[0],p[1],p[0]+dx*.25,p[1]+dy*.6,p[0]+dx*.7,p[1]+dy,p[0]+dx,p[1]+dy*.85]),T,w*.9,op*.9)}});
 }
+// Cận 1 mày + mắt nhắm (khung 1000 x 1300)
+ART.closed={lines:[
+ [705,470, 560,380,360,300,130,410],
+ [705,545, 560,470,380,420,130,410],
+ [705,470, 690,495,690,525,705,545],
+ [660,760, 540,850,320,840,160,720],
+ [640,690, 520,750,330,740,190,640],
+ [800,430, 810,620,830,820,880,1040],
+ [880,1040, 900,1120,880,1190,830,1230],
+],eyes:[],lashFall:[660,760, 540,850,320,840,160,720]};
+(()=>{const lid=ART.closed.lashFall,pts=[];for(let i=0;i<14;i++){const t=.08+i*.064,u=1-t;
+ const x=u*u*u*lid[0]+3*u*u*t*lid[2]+3*u*t*t*lid[4]+t*t*t*lid[6],y=u*u*u*lid[1]+3*u*u*t*lid[3]+3*u*t*t*lid[5]+t*t*t*lid[7];
+ const len=60+50*Math.sin(Math.PI*t),dx=-len*(.25+t*.55),dy=len*(1-t*.35);ART.closed.lines.push([x,y,x+dx*.2,y+dy*.5,x+dx*.6,y+dy*.9,x+dx,y+dy])}})();
 
+const PRE={
+ front:{art:'front',rot:0,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
+ upside:{art:'front',rot:180,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
+ diagL:{art:'r34',rot:-32,cx:500,cy:640,fit:(W,H)=>Math.min(W/700,H/1050)},
+ diagR:{art:'l34',rot:32,cx:500,cy:640,fit:(W,H)=>Math.min(W/700,H/1050)},
+ side:{art:'r34',rot:90,cx:500,cy:640,fit:(W,H)=>Math.min(H/880,W/1150)},
+ brows2:{art:'front',rot:180,cx:500,cy:520,fit:(W,H)=>W/640,w:1.8},
+ closed:{art:'closed',rot:-28,cx:480,cy:600,fit:(W,H)=>Math.min(W/820,H/1050),w:1.8},
+ browEye:{art:'front',rot:-24,cx:350,cy:530,fit:(W,H)=>W/360,w:2},
+ none:null};
+const GT={x:0,y:0,s:1,r:0,f:false};function resetGT(){GT.x=GT.y=GT.r=0;GT.s=1;GT.f=false}
+(()=>{const v=()=>document.getElementById('cView');const pts=new Map();let st=null;
+ const snap=()=>{const a=[...pts.values()];if(a.length===1)return{x:a[0].x,y:a[0].y,gx:GT.x,gy:GT.y};
+  const[p,q]=a;return{mx:(p.x+q.x)/2,my:(p.y+q.y)/2,d:Math.hypot(q.x-p.x,q.y-p.y),an:Math.atan2(q.y-p.y,q.x-p.x),gx:GT.x,gy:GT.y,gs:GT.s,gr:GT.r}};
+ document.addEventListener('pointerdown',e=>{const V=v();if(!V||!V.contains(e.target)||e.target.closest('button,input')||shot||guide==='none')return;
+  V.setPointerCapture&&V.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});st=snap()},{passive:true});
+ document.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pts.values()];
+  if(a.length===1&&st&&st.x!=null){GT.x=st.gx+a[0].x-st.x;GT.y=st.gy+a[0].y-st.y}
+  else if(a.length>=2&&st&&st.d){const[p,q]=a,d=Math.hypot(q.x-p.x,q.y-p.y),an=Math.atan2(q.y-p.y,q.x-p.x);
+   GT.s=Math.max(.4,Math.min(4,st.gs*d/st.d));GT.r=st.gr+(an-st.an)*180/Math.PI;GT.x=st.gx+(p.x+q.x)/2-st.mx;GT.y=st.gy+(p.y+q.y)/2-st.my}
+  drawOv()});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);st=pts.size?snap():null};
+ document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+})();
 function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.width=r.width*d;ov.height=r.height*d;const c=ov.getContext('2d');c.setTransform(d,0,0,d,0,0);
  const W=r.width,H=r.height;c.clearRect(0,0,W,H);if(shot)return;
  if(grid){c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=1;for(let i=1;i<3;i++){c.beginPath();c.moveTo(W*i/3,0);c.lineTo(W*i/3,H);c.moveTo(0,H*i/3);c.lineTo(W,H*i/3);c.stroke()}}
  if(guide==='none')return;
  const op=lineOp*(phase==='after'&&BA.before?.45:1);
  c.shadowColor='rgba(255,255,255,.45)';c.shadowBlur=3;
- if(guide==='front'||guide==='l34'||guide==='r34'){const s=Math.min(W/780,H/1150);drawArt(c,guide,W/2-500*s,H*.52-640*s,s,op,1.6)}
- else if(guide==='brow'){const s=W/640;drawArt(c,'front',W/2-500*s,H*.48-520*s,s,op,1.8)}
- else{const s=W/300;drawArt(c,'front',W/2-354*s,H*.52-560*s,s,op,2)}
+ const P=PRE[guide];if(!P)return;
+ c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*(GT.f?-1:1),GT.s);c.translate(-W/2,-H/2);
+ const s=P.fit(W,H);drawArt(c,P.art,W/2-P.cx*s,H/2-P.cy*s,s,op,P.w||1.6);c.restore();
  c.shadowBlur=0}
 function layout(){const w=$('cWrap'),bw=w.clientWidth-20,bh=w.clientHeight;const k=Math.min(bw/AR[0],bh/AR[1]);const v=$('cView');v.style.width=Math.floor(AR[0]*k)+'px';v.style.height=Math.floor(AR[1]*k)+'px';drawOv()}
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
@@ -969,7 +1007,8 @@ $('cGr').onclick=()=>{grid=!grid;$('cGr').classList.toggle('on',grid);drawOv()};
 $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTorch()};
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
 $('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
-$('cGd').onclick=e=>{const g=e.target.dataset&&e.target.dataset.g;if(g)setGuide(g)};
+$('cGd').onclick=e=>{const g=e.target.dataset&&e.target.dataset.g;if(g){resetGT();setGuide(g)}};
+$('cRot').onclick=()=>{GT.r+=45;drawOv()};$('cFlip').onclick=()=>{GT.f=!GT.f;drawOv()};$('cRst').onclick=()=>{resetGT();drawOv()};
 $('cGhR').oninput=e=>{$('cGhost').style.opacity=e.target.value/100;$('cGhV').textContent=e.target.value+'%'};
 $('cTh').onclick=()=>{$('cFile').removeAttribute('capture');$('cFile').click()};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const r=$('cView').getBoundingClientRect();const W=1600,H=Math.round(W*r.height/r.width);c.width=W;c.height=H;cover(c.getContext('2d'),im,0,0,W,H);URL.revokeObjectURL(u);showShot(c)};im.src=u;e.target.value=''};
