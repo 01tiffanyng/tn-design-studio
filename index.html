@@ -752,6 +752,7 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 .cam .cthumb{width:50px;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#2a2422 center/cover;justify-self:start;cursor:pointer;position:relative;display:grid;place-items:center;font-size:20px}
 .cam .cthumb b{position:absolute;left:-4px;bottom:-6px;font-size:9px;background:#f3e9e4;color:#2a1715;border-radius:6px;padding:1px 4px;letter-spacing:.04em}
 .cam .cbot .cic{justify-self:end;width:48px;height:48px;font-size:20px}
+.cam .ccol{padding:10px 14px 0;max-height:34vh;overflow-y:auto}.cam .ccol .tones{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.cam .ccol .tones button{flex:none;border:1px solid rgba(255,255,255,.22);background:transparent;color:#cdbfb8;font:500 12.5px "Be Vietnam Pro",sans-serif;padding:7px 12px;border-radius:999px}.cam .ccol .tones button.on{background:#f3e9e4;color:#2a1715;border-color:#f3e9e4}.cam .ccol .sl{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:12.5px;margin:4px 0}.cam .ccol input{width:100%;accent-color:#f3e9e4}
 .cam .crev{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 14px 16px}
 .cam .crev button{flex:1 1 40%;max-width:240px;border:0;border-radius:14px;padding:13px 10px;font:600 14px inherit;font-family:inherit;cursor:pointer;background:rgba(255,255,255,.1);color:#f3e9e4}
 .cam .crev button.pri{background:#f3e9e4;color:#2a1715}
@@ -774,7 +775,7 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
   <img class="cghost" id="cGhost" alt="" hidden>
   <img class="cshot" id="cShot" alt="" hidden>
   <canvas class="cov" id="cOv"></canvas>
-  <div class="ctip" id="cTip"></div><div class="ctip" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
+  <div class="ctip" id="cTip"></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
   <div class="cgh" id="cGhB" hidden><span>Ảnh<br>trước</span><input type="range" id="cGhR" min="0" max="80" value="40"><span id="cGhV">40%</span></div>
   <div class="czoom" id="cZm"><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
   <div class="ccount" id="cCnt"></div>
@@ -782,24 +783,23 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
   <div class="cerr" id="cErr" hidden></div>
  </div></div>
  <div id="cLive">
-  <div class="cguides" id="cGd">
-   <button data-g="front">Chính diện</button><button data-g="upside">Nằm · ngược đầu</button><button data-g="diagL">3/4 chéo trái</button><button data-g="diagR">3/4 chéo phải</button><button data-g="side">Nằm ngang</button><button data-g="brows2">Cận 2 mày</button><button data-g="closed">Cận 1 mày · mắt nhắm</button><button data-g="browEye">Cận mày + mắt</button><button data-g="none">Tắt khung</button>
-  </div>
+  <div class="cguides" id="cGd"></div>
   <div class="cbot">
    <div class="cthumb" id="cTh" title="Ảnh BEFORE / chọn ảnh">🖼</div>
    <button class="shut" id="cShut" aria-label="Chụp"><i></i></button>
    <button class="cic" id="cSw" aria-label="Đổi camera">⟲</button>
   </div>
  </div>
+ <div class="ccol" id="cCol" hidden></div>
  <div class="crev" id="cRev" hidden></div>
  <input type="file" id="cFile" accept="image/*" hidden>
 </div>
 <script>
 (()=>{const $=id=>document.getElementById(id);
-let stream=null,facing='environment',guide=(KIND==='brow'?'upside':'front'),timer=0,grid=false,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
+let stream=null,facing='environment',guide=(KIND==='brow'?'upside':'eye1'),timer=0,grid=false,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
 const BA={before:null,after:null,beforeGuide:null};
 const vid=$('cVid'),ov=$('cOv');
-const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',upside:'Khách nằm, đứng phía đầu khách chụp xuống',diagL:'Khách nằm, nghiêng mặt, chụp chéo',diagR:'Khách nằm, nghiêng mặt, chụp chéo',side:'Mặt khách nằm ngang trong khung',brows2:'Chụp gần 2 mày từ phía đầu khách',closed:'Khách nhắm mắt, chụp gần 1 mày',browEye:'Chụp gần 1 mày và mắt, nghiêng chéo',none:'Giữ máy thẳng, đủ sáng'};
+const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',upside:'Khách nằm, đứng phía đầu khách chụp xuống',diagL:'Khách nằm, nghiêng mặt, chụp chéo',diagR:'Khách nằm, nghiêng mặt, chụp chéo',side:'Mặt khách nằm ngang trong khung',brows2:'Chụp gần 2 mày từ phía đầu khách',closed:'Khách nhắm mắt, chụp gần 1 mày',eye1:'Chụp sát 1 mắt, mi và mày trùng nét vẽ',eye1t:'Chụp sát 1 mắt, nghiêng chéo',eyes2:'Chụp gần 2 mắt và 2 mày',half:'Nửa mặt: mắt, mũi, môi 1 bên',eyes2up:'Khách nằm, chụp 2 mắt từ phía đầu',browEye:'Chụp gần 1 mày và mắt, nghiêng chéo',none:'Giữ máy thẳng, đủ sáng'};
 const TIP2='';
 function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':TIPS[guide]+(guide!=='none'?TIP2:'')}
 function setGuide(g){guide=g;document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
@@ -916,7 +916,15 @@ ART.closed={lines:[
  const x=u*u*u*lid[0]+3*u*u*t*lid[2]+3*u*t*t*lid[4]+t*t*t*lid[6],y=u*u*u*lid[1]+3*u*u*t*lid[3]+3*u*t*t*lid[5]+t*t*t*lid[7];
  const len=60+50*Math.sin(Math.PI*t),dx=-len*(.25+t*.55),dy=len*(1-t*.35);ART.closed.lines.push([x,y,x+dx*.2,y+dy*.5,x+dx*.6,y+dy*.9,x+dx,y+dy])}})();
 
+const CHIPS=KIND==='brow'?[['upside','Nằm · ngược đầu'],['front','Chính diện'],['diagL','3/4 chéo trái'],['diagR','3/4 chéo phải'],['side','Nằm ngang'],['brows2','Cận 2 mày'],['closed','Cận 1 mày · mắt nhắm'],['browEye','Cận mày + mắt'],['none','Tắt khung']]
+ :[['eye1','Cận 1 mắt'],['eye1t','Cận 1 mắt nghiêng'],['eyes2','Cận 2 mắt'],['half','Nửa mặt'],['diagL','3/4 chéo'],['eyes2up','2 mắt ngược đầu'],['front','Chính diện'],['none','Tắt khung']];
+document.getElementById('cGd').innerHTML=CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('');
 const PRE={
+ eye1:{art:'front',rot:0,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
+ eye1t:{art:'front',rot:-24,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
+ eyes2:{art:'front',rot:0,cx:500,cy:535,fit:(W,H)=>W/700,w:1.8},
+ half:{art:'front',rot:0,cx:330,cy:760,fit:(W,H)=>Math.min(W/440,H/720),w:1.8},
+ eyes2up:{art:'front',rot:180,cx:500,cy:560,fit:(W,H)=>W/700,w:1.8},
  front:{art:'front',rot:0,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
  upside:{art:'front',rot:180,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
  diagL:{art:'r34',rot:-32,cx:500,cy:640,fit:(W,H)=>Math.min(W/700,H/1050)},
@@ -963,7 +971,7 @@ function ghost(){const g=$('cGhost'),on=phase==='after'&&BA.before&&!shot;g.hidd
 function thumb(){const t=$('cTh');if(BA.before){t.style.backgroundImage='url('+BA.before.toDataURL('image/jpeg',.5)+')';t.innerHTML='<b>BEFORE</b>'}else{t.style.backgroundImage='';t.textContent='🖼'}}
 function setPhase(p){phase=p;document.querySelectorAll('#cPh button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const bb=document.querySelector('#cPh [data-p=before]');bb.innerHTML='BEFORE'+(BA.before?'<i>✓</i>':'');ghost();tip();drawOv()}
-function live(){shot=null;$('cShot').hidden=true;vid.hidden=false;$('cLive').hidden=false;$('cRev').hidden=true;$('cTip').hidden=false;$('cZm').hidden=false;$('cErr').hidden=true;ghost();thumb();layout();start()}
+function live(){shot=null;$('cShot').hidden=true;vid.hidden=false;$('cLive').hidden=false;$('cRev').hidden=true;$('cTip').hidden=false;$('cZm').hidden=false;$('cHint').hidden=false;$('cCol').hidden=true;$('cErr').hidden=true;ghost();thumb();layout();start()}
 function open(){$('cam').hidden=false;setGuide(guide);setPhase(phase);requestAnimationFrame(()=>{layout();live()})}
 function close(){stop();$('cam').hidden=true}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -975,15 +983,42 @@ async function snap(){if(busy||!stream||!vid.videoWidth)return;busy=true;
  if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(vid,sx,sy,sw,sh,0,0,c.width,c.height);
  fl.style.transition='opacity .25s';fl.style.opacity=sf?0:.8;if(!sf)setTimeout(()=>fl.style.opacity=0,80);
  showShot(c);busy=false}
-function showShot(c){shot=c;$('cShot').src=c.toDataURL('image/jpeg',.9);$('cShot').hidden=false;vid.hidden=true;$('cGhost').hidden=true;$('cGhB').hidden=true;$('cTip').hidden=true;$('cZm').hidden=true;$('cLive').hidden=true;stop();drawOv();review()}
+// ---- chỉnh màu ảnh
+const TONES={goc:{n:'Gốc'},am:{n:'Nâu ấm',b:.03,c:.12,w:.5,s:.06,f:0,v:.15},dao:{n:'Đào mềm',b:.07,c:-.04,w:.28,t:.35,s:-.02,f:.06,v:0},
+ moody:{n:'Tối sang',b:-.09,c:.22,w:.22,s:-.12,f:.02,v:.4},trong:{n:'Trong trẻo',b:.09,c:.06,w:-.05,s:.04,f:0,v:0},
+ lanh:{n:'Lạnh tự nhiên',b:.02,c:.05,w:-.32,s:-.08,f:.03,v:.08},studio:{n:'Studio tối',b:-.05,c:.32,w:.12,s:.05,f:0,v:.55}};
+const G={tone:'goc',b:0,c:0,w:0,t:0,s:0,f:0,v:0};
+function setTone(k){const T=TONES[k];G.tone=k;['b','c','w','t','s','f','v'].forEach(x=>G[x]=T[x]||0)}
+function grade(src,max){const sc=max?Math.min(1,max/Math.max(src.width,src.height)):1;const W=Math.round(src.width*sc),H=Math.round(src.height*sc);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0,W,H);
+ if(!G.b&&!G.c&&!G.w&&!G.t&&!G.s&&!G.f&&!G.v)return c;
+ const im=x.getImageData(0,0,W,H),d=im.data;const LR=new Uint8ClampedArray(256),LG=new Uint8ClampedArray(256),LB=new Uint8ClampedArray(256);
+ const mul=[1+G.w*.14,1+G.w*.03-G.t*.07,1-G.w*.16];
+ for(let i=0;i<256;i++){[LR,LG,LB].forEach((L,k)=>{let v=i/255*mul[k];v+=G.b;v=(v-.5)*(1+G.c)+.5;v=G.f+v*(1-G.f);L[i]=v*255})}
+ const S=1+G.s,cx=W/2,cy=H/2,R2=cx*cx+cy*cy,V=G.v;
+ for(let y=0,p=0;y<H;y++){const dy=(y-cy)*(y-cy);for(let xx=0;xx<W;xx++,p+=4){let r=LR[d[p]],g=LG[d[p+1]],b=LB[d[p+2]];
+  if(S!==1){const l=.299*r+.587*g+.114*b;r=l+(r-l)*S;g=l+(g-l)*S;b=l+(b-l)*S}
+  if(V){const k=1-V*Math.pow(((xx-cx)*(xx-cx)+dy)/R2,1.4);r*=k;g*=k;b*=k}
+  d[p]=r;d[p+1]=g;d[p+2]=b}}
+ x.putImageData(im,0,0);return c}
+let RAW=null;
+function colorPanel(){const P=$('cCol');P.hidden=false;requestAnimationFrame(layout);
+ P.innerHTML='<div class="tones">'+Object.entries(TONES).map(([k,t])=>`<button data-t="${k}" class="${G.tone===k?'on':''}">${t.n}</button>`).join('')+'</div>'+
+ [['b','Sáng',-.3,.3],['c','Tương phản',-.3,.5],['w','Ấm / Lạnh',-.6,.6],['s','Độ màu',-.5,.5],['f','Mờ nhẹ',0,.25],['v','Viền tối',0,.7]].map(([k,n,a,b])=>
+ `<label class="sl"><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="0.01" value="${G[k]}"></label>`).join('');
+ P.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{setTone(b.dataset.t);colorPanel();prevGrade()});
+ P.querySelectorAll('input').forEach(i=>i.oninput=()=>{G[i.dataset.k]=+i.value;G.tone='';P.querySelectorAll('[data-t]').forEach(b=>b.classList.remove('on'));prevGrade()})}
+let _pg=0;function prevGrade(){cancelAnimationFrame(_pg);_pg=requestAnimationFrame(()=>{if(RAW)$('cShot').src=grade(RAW,900).toDataURL('image/jpeg',.85)})}
+function finalShot(){return RAW?grade(RAW):shot}
+function showShot(c){shot=c;RAW=c;$('cCol').hidden=true;$('cHint').hidden=true;$('cShot').src=(G.tone!=='goc'||G.b||G.c||G.w||G.s||G.f||G.v?grade(c,900):c).toDataURL('image/jpeg',.9);$('cShot').hidden=false;vid.hidden=true;$('cGhost').hidden=true;$('cGhB').hidden=true;$('cTip').hidden=true;$('cZm').hidden=true;$('cLive').hidden=true;stop();drawOv();review()}
 function btn(t,f,cl){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(cl)b.className=cl;$('cRev').appendChild(b)}
 function nm(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())}
 function save(c,n){c.toBlob(b=>{if(typeof saveFile==='function')saveFile(b,n);else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}},'image/jpeg',.93)}
 function review(){const R=$('cRev');R.innerHTML='';R.hidden=false;
- btn('Chụp lại',live);btn('Lưu ảnh',()=>save(shot,'TN-'+phase+'-'+nm()+'.jpg'));
- if(phase==='before')btn('Tiếp: chụp AFTER →',()=>{BA.before=shot;BA.beforeGuide=guide;setPhase('after');live()},'pri');
- else{btn('Ghép ngang Before | After',()=>{BA.after=shot;combo('h')},'pri');btn('Ghép dọc (Story)',()=>{BA.after=shot;combo('v')},'pri');if(!BA.before)R.lastChild.previousSibling.disabled=R.lastChild.disabled=true}
- btn('Dùng ảnh này để thiết kế mi / mày',()=>{const s=shot;close();if(window.useImage)window.useImage(s)},'lnk')}
+ btn('Chụp lại',live);btn('🎨 Chỉnh màu',()=>{const P=$('cCol');if(P.hidden)colorPanel();else{P.hidden=true;requestAnimationFrame(layout)}});btn('Lưu ảnh',()=>save(finalShot(),'TN-'+phase+'-'+nm()+'.jpg'));
+ if(phase==='before')btn('Tiếp: chụp AFTER →',()=>{$('cCol').hidden=true;BA.before=finalShot();BA.beforeGuide=guide;setPhase('after');live()},'pri');
+ else{btn('Ghép ngang Before | After',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('h')},'pri');btn('Ghép dọc (Story)',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('v')},'pri');if(!BA.before)R.lastChild.previousSibling.disabled=R.lastChild.disabled=true}
+ btn('Dùng ảnh này để thiết kế mi / mày',()=>{const s=finalShot();close();if(window.useImage)window.useImage(s)},'lnk')}
 function cover(x,im,dx,dy,dw,dh){const k=Math.max(dw/im.width,dh/im.height),sw=dw/k,sh=dh/k;x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,dx,dy,dw,dh)}
 function combo(m){const A=BA.before,B=BA.after;if(!A||!B)return;const W=1080,H=m==='h'?1350:1920,g=8;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
@@ -993,7 +1028,7 @@ function combo(m){const A=BA.before,B=BA.after;if(!A||!B)return;const W=1080,H=m
   const lx=bx+24,ly=by+bh-24-54;x.fillStyle='rgba(255,255,255,.88)';x.beginPath();x.roundRect?x.roundRect(lx,ly,tw+40,54,27):x.rect(lx,ly,tw+40,54);x.fill();x.fillStyle='#2a1715';x.fillText(lab,lx+20,ly+38)});
  x.font='600 38px "Playfair Display",serif';x.fillStyle='rgba(255,255,255,.9)';x.textAlign='right';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=8;x.fillText('TN Beauty',W-30,60);
  showCombo(c,m)}
-function showCombo(c,m){shot=c;$('cShot').src=c.toDataURL('image/jpeg',.9);$('cShot').style.objectFit='contain';const R=$('cRev');R.innerHTML='';
+function showCombo(c,m){shot=c;RAW=null;$('cShot').src=c.toDataURL('image/jpeg',.9);$('cShot').style.objectFit='contain';const R=$('cRev');R.innerHTML='';
  btn('← Chụp lại AFTER',()=>{$('cShot').style.objectFit='';live()});
  btn('Lưu ảnh ghép',()=>save(c,'TN-before-after-'+(m==='h'?'post':'story')+'-'+nm()+'.jpg'),'pri');
  btn('Khách mới (xóa BEFORE)',()=>{$('cShot').style.objectFit='';BA.before=BA.after=null;setPhase('before');live()},'lnk')}
