@@ -156,7 +156,7 @@ const LINER={style:'sharp',color:'#141010',thick:1,wing:1,angle:18,op:.95};
 const LSTY=[['sharp','Eyeliner sắc nét'],['shade','Shading eyeliner']];const NCOL=[['#141010','Đen'],['#4a2c1d','Nâu']];
 let msub='lines';
 let G=null;
-function gDefaults(){const w=IW,h=IH;G={O:[w*.5,h*.36],th:0,grid:false,gridN:8,thin:false,lock:false,show:false,sel:null,t3on:true,
+function gDefaults(){const w=IW,h=IH;G={O:[w*.5,h*.36],th:0,grid:false,gridN:8,thin:false,lock:false,show:false,sel:null,t3on:KIND==='brow',t5on:KIND!=='brow',t5:{y:h*.085,xs:[-w*.32,-w*.19,-w*.065,w*.065,w*.19,w*.32]},
  vp:[],hl:[],arcs:[],t3:{hair:-h*.2,brow:0,nose:h*.2,chin:h*.4}}}
 const toL=p=>rot(sub(p,G.O),-G.th),fromL=q=>add(G.O,rot(q,G.th));
 
@@ -365,12 +365,19 @@ function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?1:2
   T3.forEach(([k,n],i)=>{const tw=c.measureText(n).width;c.fillStyle='rgba(42,23,21,.75)';c.fillRect(lx-4/sc,ys[i]-fs-6/sc,tw+8/sc,fs+6/sc);c.fillStyle='#f2b533';c.fillText(n,lx,ys[i]-5/sc)});
   for(let i=0;i<3;i++){const pc=Math.round((ys[i+1]-ys[i])/tot*100),y=(ys[i]+ys[i+1])/2,t=`${i+1} · ${pc}%`,tw=c.measureText(t).width,ok=Math.abs(pc-33.3)<=3;
    c.fillStyle=ok?'rgba(46,125,79,.85)':'rgba(176,106,18,.9)';c.fillRect(IW*.3-4/sc,y-fs,tw+8/sc,fs+8/sc);c.fillStyle='#fff';c.fillText(t,IW*.3,y+1/sc)}}
+ if(G.t5on){const t=G.t5,xs=t.xs.slice().sort((a,b)=>a-b),tot=xs[5]-xs[0],fs=13/sc;c.font=`600 ${fs}px "Be Vietnam Pro"`;
+  line(-X,t.y,X,t.y,'#f2b533',G.sel==='t5y');xs.forEach((x,i)=>line(x,-X,x,X,'#5fd3c4',G.sel==='t5x'+i));
+  const NM=['Mép mặt','Đuôi mắt','Đầu mắt','Đầu mắt','Đuôi mắt','Mép mặt'];
+  for(let i=0;i<5;i++){const pc=Math.round((xs[i+1]-xs[i])/tot*100),x=(xs[i]+xs[i+1])/2,tx=pc+'%',tw=c.measureText(tx).width,ok=Math.abs(pc-20)<=2;
+   c.fillStyle=ok?'rgba(46,125,79,.88)':'rgba(176,106,18,.92)';c.fillRect(x-tw/2-5/sc,t.y-fs-14/sc,tw+10/sc,fs+8/sc);c.fillStyle='#fff';c.fillText(tx,x-tw/2,t.y-12/sc)}
+  xs.forEach((x,i)=>{const tw=c.measureText(NM[i]).width,yy=t.y+(i%2?62:36)/sc;c.fillStyle='rgba(42,23,21,.75)';c.fillRect(x-tw/2-4/sc,yy-fs,tw+8/sc,fs+6/sc);c.fillStyle='#5fd3c4';c.fillText(NM[i],x-tw/2,yy)})}
  line(0,-X,0,X,'#e8343f',G.sel==='O');
  if(edit&&!G.lock){const dot=(x,y,col)=>{c.beginPath();c.arc(x,y,8/sc,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2.5/sc;c.strokeStyle=col;c.stroke()};
   const R=IH*.3,S=G.sel||'';if(S==='O'){dot(0,0,'#e8343f');dot(0,-R,'#e8343f');c.beginPath();c.arc(0,-R,3/sc,0,7);c.fillStyle='#e8343f';c.fill()}
   const yv=-IH*.18;G.vp.forEach((o,i)=>{if(S==='vp'+i){dot(o.x,yv,'#c2335f');dot(-o.x,yv,'#c2335f')}});
   G.hl.forEach((o,i)=>{if(S==='hl'+i)dot(IW*.3,o.y,'#c2335f')});
   if(G.t3on)Object.entries(G.t3).forEach(([k,y])=>dot(-IW*.3,y,'#f2b533'));
+  if(G.t5on){G.t5.xs.forEach(x=>dot(x,G.t5.y,'#5fd3c4'));dot(-IW*.42,G.t5.y,'#f2b533')}
   G.arcs.forEach((o,i)=>{if(S==='ar'+i)['a','m','b'].forEach(k=>{dot(o[k][0],o[k][1],'#c2335f');dot(-o[k][0],o[k][1],'#c2335f')})})}
  c.restore()}
 function gHit(p){if(!G||G.lock)return null;const q=toL(p),tol=(matchMedia('(pointer:coarse)').matches?28:16)/view.s;const R=IH*.3,yv=-IH*.18;
@@ -378,6 +385,7 @@ function gHit(p){if(!G||G.lock)return null;const q=toL(p),tol=(matchMedia('(poin
  for(let i=0;i<G.arcs.length;i++){if(G.sel==='ar'+i)for(const k of ['a','m','b']){const o=G.arcs[i][k];if(dist(q,o)<tol)return{k:'ar',i,pt:k,f:1};if(dist(q,[-o[0],o[1]])<tol)return{k:'ar',i,pt:k,f:-1}}
   const o=G.arcs[i],cc=ctrlThrough(o.a,o.m,o.b);for(let t=0;t<=1;t+=.05){const u=qpt(o.a,cc,o.b,t);if(dist([Math.abs(q[0]),q[1]],u)<tol)return{k:'arm',i,q0:q,o:JSON.parse(JSON.stringify(o))}}}
  if(G.t3on)for(const k of ['hair','brow','nose','chin'])if(Math.abs(q[1]-G.t3[k])<tol)return{k:'t3',t:k};
+ if(G.t5on){let bi=-1,bd=tol;G.t5.xs.forEach((x,i)=>{const dd=Math.abs(q[0]-x);if(dd<bd){bd=dd;bi=i}});if(bi>=0)return{k:'t5x',i:bi};if(Math.abs(q[1]-G.t5.y)<tol)return{k:'t5y'}}
  for(let i=0;i<G.vp.length;i++)if(Math.abs(Math.abs(q[0])-G.vp[i].x)<tol)return{k:'vp',i};
  for(let i=0;i<G.hl.length;i++)if(Math.abs(q[1]-G.hl[i].y)<tol)return{k:'hl',i};
  if(Math.abs(q[0])<tol)return{k:'O',off:sub(G.O,p)};
@@ -388,6 +396,8 @@ function gDrag(d,p){const q=toL(p);
  else if(d.k==='vp'){G.vp[d.i].x=Math.abs(q[0]);G.sel='vp'+d.i}
  else if(d.k==='hl'){G.hl[d.i].y=q[1];G.sel='hl'+d.i}
  else if(d.k==='t3'){G.t3[d.t]=q[1];G.sel='t3'+d.t;t3Panel()}
+ else if(d.k==='t5x'){G.t5.xs[d.i]=q[0];G.sel='t5x'+d.i;t5Panel()}
+ else if(d.k==='t5y'){G.t5.y=q[1];G.sel='t5y'}
  else if(d.k==='ar'){G.arcs[d.i][d.pt]=[q[0]*d.f,q[1]];G.sel='ar'+d.i}
  else if(d.k==='arm'){const dl=sub(q,d.q0),sg=d.q0[0]<0?-1:1;['a','m','b'].forEach(k=>G.arcs[d.i][k]=[d.o[k][0]+dl[0]*sg,d.o[k][1]+dl[1]]);G.sel='ar'+d.i}}
 function label(c,t,x,y,sc){c.save();c.font=`600 ${12/sc}px "Be Vietnam Pro"`;const w=c.measureText(t).width;c.fillStyle='rgba(42,23,21,.75)';
@@ -569,6 +579,11 @@ function setMode(m){mode=m;editPts=false;setTimeout(ptsBtn);$('tabs').innerHTML=
  const h=$('hint');clearTimeout(window._ht);if(!img){h.hidden=true}else{h.hidden=false;window._ht=setTimeout(()=>h.hidden=true,6000);h.textContent=mode==='measure'?(msub==='lines'?'Xoay trục đỏ cho thẳng mặt, rồi kéo các đường trắng vào đầu mày, đỉnh, đuôi, khóe mắt…':'Kéo từng chấm vào đúng vị trí trên mặt khách. Hai ngón tay để phóng to.'):EYEK?'Chọn mẫu bên cạnh. Muốn chỉnh vị trí thì bấm vào '+(KIND==='liner'?'viền mắt':'mi')+' để hiện chấm, bấm ra ngoài để ẩn.':'Chọn mẫu bên cạnh. Muốn chỉnh dáng thì bấm vào chân mày để hiện chấm, bấm ra ngoài để ẩn.'}
  panel();redraw()}
 function bindAng(){const i=$('rAng');if(i)i.oninput=()=>{fineAng=+i.value;$('rAngV').textContent=fineAng+'°';if(G&&!G.grid){G.grid=true;const b=document.querySelector('[data-g=grid]');if(b)b.classList.add('on')}applyFine()}}
+function t5Panel(){const el=$('t5m');if(!el||!G)return;const xs=G.t5.xs.slice().sort((a,b)=>a-b),tot=xs[5]-xs[0],pc=[0,1,2,3,4].map(i=>Math.round((xs[i+1]-xs[i])/tot*100));
+ const eyeAvg=(pc[1]+pc[3])/2,gap=pc[2],ok=pc.every(v=>Math.abs(v-20)<=2);
+ const tip=gap>eyeAvg+3?'Mắt xa nhau → mi dày & dài ở đầu mắt, kiểu Doll / Open eye':gap<eyeAvg-3?'Mắt gần nhau → dài dần ra đuôi, kiểu Cat eye':'Khoảng cách mắt cân đối → hợp hầu hết kiểu mi';
+ el.innerHTML=`<div><span>5 phần ngang</span><b>${pc.join(' · ')}%</b></div><div><span>Đánh giá</span><span class="${ok?'ok':'wn'}">${ok?'Cân đối (≈20% mỗi phần)':'Chưa đều'}</span></div>
+ <div><span>Mắt trái · giữa · mắt phải</span><b>${pc[1]} · ${pc[2]} · ${pc[3]}%</b></div><div><span>Gợi ý mi</span><b>${tip}</b></div>`}
 function t3Panel(){const el=$('t3m');if(!el||!G)return;const t=G.t3,ys=[t.hair,t.brow,t.nose,t.chin],tot=ys[3]-ys[0];const pc=[0,1,2].map(i=>Math.round((ys[i+1]-ys[i])/tot*100));
  const nm=['1 · Chân tóc → chân mày (trán)','2 · Chân mày → chân mũi (giữa mặt)','3 · Chân mũi → cằm'];
  const bal=Math.max(...pc)-Math.min(...pc)<=6;const big=pc.indexOf(Math.max(...pc));
@@ -593,21 +608,23 @@ function panel(){const p=$('panel');
  if(!img){p.innerHTML=`<div class="sec"><h4>${KIND==='lash'?'Eyelash design':KIND==='liner'?'Eyeliner design':'PMU · chân mày'}</h4><p class="note">Bước 1: chọn ảnh khách chính diện.<br>Bước 2: kéo các điểm để đo tỉ lệ khuôn mặt.<br>Bước 3: chọn kiểu ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'}, kéo thả cho vừa mắt khách, so sánh Trước/Sau và tải ảnh gửi khách.</p></div>`;return}
  if(mode==='measure'&&msub==='lines'){p.innerHTML=`<div class="sec"><h4>Cách đo</h4>${chips([['lines','Đường kẻ tự chỉnh'],['points','Điểm tự tính tỉ lệ']],msub,'msub')}</div>
  <div class="sec"><h4>Chỉnh ảnh cho thẳng</h4>${rgI('Xoay ảnh','rAng',-20,20,.5,fineAng,v=>v+'°')}<p class="note">Kéo cho 2 mắt nằm ngang theo lưới. Ảnh nằm ngang hẳn thì bấm "Xoay ảnh" trên cùng (xoay 90°).</p></div>
+ <div class="sec" ${G.t5on?'':'hidden'}><h4>Tỉ lệ vàng · 5 con mắt</h4><div class="meas" id="t5m"></div><p class="note">1 đường ngang vàng qua 2 mắt, 6 đường dọc xanh: mép mặt, đuôi mắt, đầu mắt. Kéo cho đúng mặt khách. Mặt chuẩn tỉ lệ vàng khi 5 phần gần bằng nhau (≈20%), khoảng giữa 2 mắt bằng 1 con mắt.</p></div>
  <div class="sec" ${G.t3on?'':'hidden'}><h4>3 phần khuôn mặt</h4><div class="meas" id="t3m"></div><p class="note">4 đường vàng: chân tóc, chân mày, chân mũi, cằm. Kéo cho đúng mặt khách. Mặt cân đối khi 3 phần gần bằng nhau (≈33%).</p></div>
  <div class="sec"><h4>Đường kẻ</h4><div class="chips">
- <button data-g="t3" class="${G.t3on?'on':''}">3 phần mặt</button><button data-g="grid" class="${G.grid?'on':''}">Lưới</button><button data-g="vp">+ Cặp đường dọc</button><button data-g="hl">+ Đường ngang</button><button data-g="arc">+ Đường cong</button>
+ <button data-g="t5" class="${G.t5on?'on':''}">Tỉ lệ vàng 5 mắt</button><button data-g="t3" class="${G.t3on?'on':''}">3 phần mặt</button><button data-g="grid" class="${G.grid?'on':''}">Lưới</button><button data-g="vp">+ Cặp đường dọc</button><button data-g="hl">+ Đường ngang</button><button data-g="arc">+ Đường cong</button>
  <button data-g="thin" class="${G.thin?'on':''}">Nét mảnh</button><button data-g="lock" class="${G.lock?'on':''}">${G.lock?'Đã khóa':'Khóa đường'}</button><button data-g="del">Xóa đường đang chọn</button><button data-g="reset">Đặt lại</button></div>
  <p class="note">Lúc đầu chỉ có trục giữa và 3 phần mặt. Bấm + để thêm đường, bấm vào 1 đường để chọn (hiện chấm), kéo để chỉnh, rồi 'Xóa đường đang chọn' nếu không cần. Bấm trục đỏ để hiện chấm xoay cho thẳng mặt. Kéo chấm vàng để chỉnh từng đường vàng. Dùng 2 ngón tay để phóng to và di chuyển ảnh.</p></div>
  <div class="sec"><button class="btn" id="goD">Tiếp: thiết kế ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'} →</button></div>`;
   p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,R=IW*.1;
-   if(g==='t3')G.t3on=!G.t3on;else if(g==='grid')G.grid=!G.grid;else if(g==='thin')G.thin=!G.thin;else if(g==='lock')G.lock=!G.lock;else if(g==='reset')gDefaults();
+   if(g==='t5')G.t5on=!G.t5on;else if(g==='t3')G.t3on=!G.t3on;else if(g==='grid')G.grid=!G.grid;else if(g==='thin')G.thin=!G.thin;else if(g==='lock')G.lock=!G.lock;else if(g==='reset')gDefaults();
    else if(g==='vp'){G.vp.push({x:IW*(.06+.07*G.vp.length)});G.sel='vp'+(G.vp.length-1)}
    else if(g==='hl'){G.hl.push({y:G.t3.brow+IH*(.06+.04*G.hl.length)});G.sel='hl'+(G.hl.length-1)}
    else if(g==='arc'){G.arcs.push({a:[IW*.055,G.t3.brow+IH*.005],m:[IW*.15,G.t3.brow-IH*.03],b:[IW*.21,G.t3.brow-IH*.005]});G.sel='ar'+(G.arcs.length-1)}
    else if(g==='del'&&G.sel&&G.sel.startsWith('t3'))G.t3on=false;
+   else if(g==='del'&&G.sel&&G.sel.startsWith('t5'))G.t5on=false;
    else if(g==='del'&&G.sel&&G.sel!=='O'){const t=G.sel.slice(0,2),i=+G.sel.slice(2);({vp:G.vp,hl:G.hl,ar:G.arcs})[t].splice(i,1);G.sel=null}
    panel();redraw()});
-  bindAng();t3Panel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
+  bindAng();t3Panel();t5Panel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
  if(mode==='measure'){p.innerHTML=`<div class="sec"><h4>Cách đo</h4>${chips([['lines','Đường kẻ tự chỉnh'],['points','Điểm tự tính tỉ lệ']],msub,'msub')}</div>
  <div class="sec"><h4>Chỉnh ảnh cho thẳng</h4>${rgI('Xoay ảnh','rAng',-20,20,.5,fineAng,v=>v+'°')}<p class="note">Kéo cho 2 mắt nằm ngang theo lưới. Ảnh nằm ngang hẳn thì bấm "Xoay ảnh" trên cùng (xoay 90°).</p></div><div class="sec"><h4>Tỉ lệ khuôn mặt</h4><div class="meas" id="meas"></div><p class="note">Đường xanh lá: đầu chân mày (thẳng từ cánh mũi). Vàng: đỉnh (cánh mũi qua mép ngoài tròng đen). Hồng: đuôi (cánh mũi qua đuôi mắt).</p></div>
  <div class="sec"><button class="btn" id="goD">Tiếp: thiết kế ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'} →</button></div>`;bindAng();measPanel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
@@ -768,7 +785,7 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
   </div>
  </div>
  <div class="cbar" id="cTools" hidden style="justify-content:center;padding-top:0">
-  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button><button class="cic" id="cRot">↻ Xoay</button><button class="cic" id="cFlip">⇋ Lật</button><button class="cic" id="cRst">Đặt lại</button>
+  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button><button class="cic" id="cRot">↻ Xoay</button><button class="cic" id="cFlip">⇋ Lật</button><button class="cic" id="cRst">Đặt lại</button><button class="cic" id="cDel">🗑 Xóa khung tự tạo</button>
  </div>
  <div class="cwrap" id="cWrap"><div class="cview" id="cView">
   <video id="cVid" playsinline muted autoplay></video>
@@ -801,7 +818,7 @@ const BA={before:null,after:null,beforeGuide:null};
 const vid=$('cVid'),ov=$('cOv');
 const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',upside:'Khách nằm, đứng phía đầu khách chụp xuống',diagL:'Khách nằm, nghiêng mặt, chụp chéo',diagR:'Khách nằm, nghiêng mặt, chụp chéo',side:'Mặt khách nằm ngang trong khung',brows2:'Chụp gần 2 mày từ phía đầu khách',closed:'Khách nhắm mắt, chụp gần 1 mày',eye1:'Chụp sát 1 mắt, mi và mày trùng nét vẽ',eye1t:'Chụp sát 1 mắt, nghiêng chéo',eyes2:'Chụp gần 2 mắt và 2 mày',half:'Nửa mặt: mắt, mũi, môi 1 bên',eyes2up:'Khách nằm, chụp 2 mắt từ phía đầu',browEye:'Chụp gần 1 mày và mắt, nghiêng chéo',none:'Giữ máy thẳng, đủ sáng'};
 const TIP2='';
-function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':TIPS[guide]+(guide!=='none'?TIP2:'')}
+function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':(TIPS[guide]||'Khung vẽ từ ảnh của chị: đặt khách trùng nét')+(guide!=='none'?TIP2:'')}
 function setGuide(g){guide=g;document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
 function bz(p0,p1,p2,p3,t){const u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]}
 function brush(c,P,wmax,prof,a){const N=36,L=[],R=[];for(let i=0;i<=N;i++){const t=i/N,p=bz(...P,t),q=bz(...P,Math.min(1,t+.01)),r=bz(...P,Math.max(0,t-.01));
@@ -918,7 +935,28 @@ ART.closed={lines:[
 
 const CHIPS=KIND==='brow'?[['upside','Nằm · ngược đầu'],['front','Chính diện'],['diagL','3/4 chéo trái'],['diagR','3/4 chéo phải'],['side','Nằm ngang'],['brows2','Cận 2 mày'],['closed','Cận 1 mày · mắt nhắm'],['browEye','Cận mày + mắt'],['none','Tắt khung']]
  :[['eye1','Cận 1 mắt'],['eye1t','Cận 1 mắt nghiêng'],['eyes2','Cận 2 mắt'],['half','Nửa mặt'],['diagL','3/4 chéo'],['eyes2up','2 mắt ngược đầu'],['front','Chính diện'],['none','Tắt khung']];
-document.getElementById('cGd').innerHTML=CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('');
+// ---- khung tự tạo từ ảnh (nét tự nhiên)
+let UG=[];try{UG=JSON.parse(localStorage.getItem('tnGuides')||'[]')}catch(e){}
+UG.forEach(u=>{u.img=new Image();u.img.onload=()=>drawOv();u.img.src=u.src});
+function saveUG(){try{localStorage.setItem('tnGuides',JSON.stringify(UG.map(u=>({src:u.src,k:u.k}))))}catch(e){toast&&toast('Máy hết chỗ lưu khung, xóa bớt khung cũ')}}
+function renderChips(){document.getElementById('cGd').innerHTML=CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('')+
+ UG.map((u,i)=>`<button data-g="u${i}">✏️ Khung của tôi ${i+1}</button>`).join('')+`<button data-g="mk" style="border-style:dashed">＋ Tạo khung từ ảnh</button>`;
+ document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===guide))}
+function boxBlur(a,W,H,r){const t=new Float32Array(a.length);for(let pass=0;pass<3;pass++){
+ for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=s/(2*r+1);s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
+ for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s/(2*r+1);s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}}return a}
+function sketch(im){const M=900,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const D=x.getImageData(0,0,W,H),d=D.data,n=W*H;
+ const g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;
+ const g1=boxBlur(Float32Array.from(g),W,H,1),g2=boxBlur(Float32Array.from(g),W,H,Math.max(3,Math.round(W/160)));
+ const v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=Math.max(0,g2[i]-g1[i])/(g2[i]+.08);
+ const srt=Float32Array.from(v).sort(),thr=srt[Math.floor(n*.92)],top=srt[Math.floor(n*.997)]||1;
+ for(let i=0;i<n;i++){let a=(v[i]-thr)/Math.max(.005,top-thr);a=a<0?0:a>1?1:Math.pow(a,.9);d[i*4]=d[i*4+1]=d[i*4+2]=255;d[i*4+3]=a*255}
+ x.putImageData(D,0,0);return c.toDataURL('image/png')}
+const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*';
+mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const src=sketch(im);URL.revokeObjectURL(u);
+ const g={src,k:KIND,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();tip();drawOv()};im.src=u;e.target.value=''};
+renderChips();
 const PRE={
  eye1:{art:'front',rot:0,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
  eye1t:{art:'front',rot:-24,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
@@ -954,6 +992,8 @@ function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.wi
  if(guide==='none')return;
  const op=lineOp*(phase==='after'&&BA.before?.45:1);
  c.shadowColor='rgba(255,255,255,.45)';c.shadowBlur=3;
+ if(/^u\d+$/.test(guide)){const u=UG[+guide.slice(1)];if(!u||!u.img.complete)return;c.shadowBlur=0;c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate(GT.r*Math.PI/180);c.scale(GT.s*(GT.f?-1:1),GT.s);c.translate(-W/2,-H/2);
+  const im=u.img,k=Math.max(W/im.width,H/im.height);c.globalAlpha=Math.min(1,op*1.1);c.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);c.restore();return}
  const P=PRE[guide];if(!P)return;
  c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*(GT.f?-1:1),GT.s);c.translate(-W/2,-H/2);
  const s=P.fit(W,H);drawArt(c,P.art,W/2-P.cx*s,H/2-P.cy*s,s,op,P.w||1.6);c.restore();
@@ -1042,7 +1082,8 @@ $('cGr').onclick=()=>{grid=!grid;$('cGr').classList.toggle('on',grid);drawOv()};
 $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTorch()};
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
 $('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
-$('cGd').onclick=e=>{const g=e.target.dataset&&e.target.dataset.g;if(g){resetGT();setGuide(g)}};
+$('cGd').onclick=e=>{const g=e.target.dataset&&e.target.dataset.g;if(g==='mk'){mkIn.click();return}if(g){resetGT();setGuide(g)}};
+$('cDel').onclick=()=>{if(!/^u\d+$/.test(guide))return;if(!confirm('Xóa khung này?'))return;UG.splice(+guide.slice(1),1);saveUG();guide=CHIPS[0][0];renderChips();setGuide(guide)};
 $('cRot').onclick=()=>{GT.r+=45;drawOv()};$('cFlip').onclick=()=>{GT.f=!GT.f;drawOv()};$('cRst').onclick=()=>{resetGT();drawOv()};
 $('cGhR').oninput=e=>{$('cGhost').style.opacity=e.target.value/100;$('cGhV').textContent=e.target.value+'%'};
 $('cTh').onclick=()=>{$('cFile').removeAttribute('capture');$('cFile').click()};
