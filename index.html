@@ -965,7 +965,7 @@ function sketch(im,P={}){const Q=P.q||.94,MIN=P.min||70,M=760,k=Math.min(1,M/Mat
  x.putImageData(o,0,0);return c.toDataURL('image/png')}
 const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*';
 mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const src=sketch(im);URL.revokeObjectURL(u);
- const g={src,k:KIND,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();tip();drawOv()};im.src=u;e.target.value=''};
+ const g={src,k:KIND,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)};im.src=u;e.target.value=''};
 renderChips();
 const GIMG={};['front','q34','eye','closed','eyes2','half','lie','eye34'].forEach(n=>{const i=new Image();i.onload=()=>drawOv();i.src='guides/'+n+'.png';GIMG[n]=i});
 const PRE={
