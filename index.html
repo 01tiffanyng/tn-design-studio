@@ -91,7 +91,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
   <div class="brand">TN <span>Design Studio</span></div>
   <div class="tabs" id="tabs"></div>
   <div class="langsw notranslate" translate="no"><button data-lang="vi">VI</button><button data-lang="en">EN</button><button data-lang="es">ES</button></div>
-  <button class="tb" id="bCamTop">📷 Before/After</button><button class="tb" id="bNew">Ảnh mới</button>
+  <button class="tb" id="bCamTop">📷 Chụp ảnh Before/After</button><button class="tb" id="bNew">Ảnh mới</button>
   <button class="tb" id="bRot">Xoay ảnh</button>
   <button class="tb" id="bSplit">Trước / Sau</button>
   <button class="tb" id="bPts">Ẩn điểm</button>
@@ -104,7 +104,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
    <div class="empty" id="empty"><div class="box">
     <h2 id="eT">Thiết kế trên ảnh khách</h2>
     <p>Chụp hoặc chọn ảnh chính diện, mặt thẳng, đủ sáng, không đeo kính. Ảnh chỉ nằm trên máy bạn, không tải lên đâu cả.</p>
-    <div class="row" style="justify-content:center"><button class="btn" id="bCam">📷 Chụp Before/After</button><button class="btn ghost" id="bPick">Chọn ảnh có sẵn</button></div>
+    <div class="row" style="justify-content:center"><button class="btn" id="bCam">📷 Chụp ảnh</button><button class="btn ghost" id="bPick">Chọn ảnh có sẵn</button></div>
    </div></div>
    <div class="hint" id="hint" hidden></div>
    <div class="zoom" id="zoomB" hidden><button id="zIn">+</button><button id="zOut">−</button><button id="zFit" style="font-size:12px">Vừa</button></div>
@@ -761,8 +761,9 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
  const b=document.createElement('div');b.className='brand2';b.innerHTML='TN <span>Design Studio</span>';side.appendChild(b);
  sec('Dịch vụ');side.appendChild(top.querySelector('.kswitch'));
  sec('Các bước');side.appendChild($('tabs'));
- sec('Ảnh');const t=document.createElement('div');t.className='tools';side.appendChild(t);
- ['bCamTop','bNew','bRot','bSplit','bPts','bSave','bPub'].forEach(id=>{const e=$(id);if(e)t.appendChild(e)});
+ sec('Công cụ chụp ảnh');const t0=document.createElement('div');t0.className='tools';side.appendChild(t0);if($('bCamTop'))t0.appendChild($('bCamTop'));
+ sec('Ảnh thiết kế');const t=document.createElement('div');t.className='tools';side.appendChild(t);
+ ['bNew','bRot','bSplit','bPts','bSave','bPub'].forEach(id=>{const e=$(id);if(e)t.appendChild(e)});
  sec('Ngôn ngữ');const l=top.querySelector('.langsw');if(l)side.appendChild(l);
  const m=document.createElement('button');m.className='menuBtn';m.textContent='☰';m.setAttribute('aria-label','Menu');top.insertBefore(m,top.firstChild);
  const close=()=>{side.classList.remove('open');mask.classList.remove('open')};
@@ -918,7 +919,7 @@ const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',none:'Giữ má
  l5:'Khách nằm · chụp sát mắt góc nghiêng',l6:'Khách nằm nghiêng mặt, xõa tóc',l7:'Đứng phía đầu khách · chụp sát 2 mắt'};
 const TIP2='';
 function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':(TIPS[guide]||'Khung vẽ từ ảnh của chị: đặt khách trùng nét')+(guide!=='none'?TIP2:'')}
-function setGuide(g){guide=g;try{FL.lastR=0;FL.hist=[];FL.miss=0}catch(e){}const hn=document.getElementById('cHint');if(hn)hn.textContent=/^u\d+$/.test(g)?'Dùng 2 ngón để thu nhỏ / phóng to khung':'Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to';document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
+function setGuide(g){guide=g;try{FL.lastR=0;FL.hist=[];FL.miss=0}catch(e){}const hn=document.getElementById('cHint');if(hn)hn.textContent=/^u\d+$/.test(g)?'Dùng 2 ngón để thu nhỏ / phóng to khung':'Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to';document.querySelectorAll('#cGd button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
 function bz(p0,p1,p2,p3,t){const u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]}
 function brush(c,P,wmax,prof,a){const N=36,L=[],R=[];for(let i=0;i<=N;i++){const t=i/N,p=bz(...P,t),q=bz(...P,Math.min(1,t+.01)),r=bz(...P,Math.max(0,t-.01));
  let dx=q[0]-r[0],dy=q[1]-r[1],d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;const w=wmax*prof(t)/2;L.push([p[0]-dy*w,p[1]+dx*w]);R.push([p[0]+dy*w,p[1]-dx*w])}
@@ -1038,9 +1039,9 @@ const CHIPS=KIND==='brow'?[['b1','Mẫu 1 · Cận mày, mắt nhắm'],['b2','M
 let UG=[];try{UG=JSON.parse(localStorage.getItem('tnGuides')||'[]')}catch(e){}
 UG.forEach(u=>{u.img=new Image();u.img.onload=()=>drawOv();u.img.src=u.src});
 function saveUG(){try{localStorage.setItem('tnGuides',JSON.stringify(UG.map(u=>({src:u.src,k:u.k}))))}catch(e){toast&&toast('Máy hết chỗ lưu khung, xóa bớt khung cũ')}}
-function renderChips(){document.getElementById('cGd').innerHTML=CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('')+
+function renderChips(){document.getElementById('cGd').innerHTML=`<button data-sw="lash" class="${KIND!=='brow'?'on':''}">Mi</button><button data-sw="brow" class="${KIND==='brow'?'on':''}">Mày</button><span style="flex:none;width:1px;background:rgba(255,255,255,.25);margin:4px 2px"></span>`+CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('')+
  UG.map((u,i)=>`<button data-g="u${i}">✏️ Khung của tôi ${i+1}</button>`).join('')+`<button data-g="mk" style="border-style:dashed">＋ Tạo khung từ ảnh</button>`;
- document.querySelectorAll('#cGd button').forEach(b=>b.classList.toggle('on',b.dataset.g===guide))}
+ document.querySelectorAll('#cGd button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===guide))}
 function boxBlur(a,W,H,r){const t=new Float32Array(a.length);for(let pass=0;pass<3;pass++){
  for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=s/(2*r+1);s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
  for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s/(2*r+1);s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}}return a}
@@ -1215,8 +1216,7 @@ function save(c,n){c.toBlob(b=>{if(typeof saveFile==='function')saveFile(b,n);el
 function review(){const R=$('cRev');R.innerHTML='';R.hidden=false;
  btn('Chụp lại',live);btn('🎨 Chỉnh màu',()=>{const P=$('cCol');if(P.hidden)colorPanel();else{P.hidden=true;requestAnimationFrame(layout)}});btn('Lưu ảnh',()=>save(finalShot(),'TN-'+phase+'-'+nm()+'.jpg'));
  if(phase==='before')btn('Tiếp: chụp AFTER →',()=>{$('cCol').hidden=true;BA.before=finalShot();BA.beforeGuide=guide;setPhase('after');live()},'pri');
- else{btn('Ghép ngang Before | After',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('h')},'pri');btn('Ghép dọc (Story)',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('v')},'pri');if(!BA.before)R.lastChild.previousSibling.disabled=R.lastChild.disabled=true}
- btn('Dùng ảnh này để thiết kế mi / mày',()=>{const s=finalShot();close();if(window.useImage)window.useImage(s)},'lnk')}
+ else{btn('Ghép ngang Before | After',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('h')},'pri');btn('Ghép dọc (Story)',()=>{$('cCol').hidden=true;BA.after=finalShot();combo('v')},'pri');if(!BA.before)R.lastChild.previousSibling.disabled=R.lastChild.disabled=true}}
 function cover(x,im,dx,dy,dw,dh){const k=Math.max(dw/im.width,dh/im.height),sw=dw/k,sh=dh/k;x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,dx,dy,dw,dh)}
 function combo(m){const A=BA.before,B=BA.after;if(!A||!B)return;const W=1080,H=m==='h'?1350:1920,g=8;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
@@ -1242,14 +1242,16 @@ $('cDs').textContent='📏 Báo xa/gần: '+(FL.on?'Bật':'Tắt');$('cDs').cla
 $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTorch()};
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
 $('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
-$('cGd').onclick=e=>{const g=e.target.dataset&&e.target.dataset.g;if(g==='mk'){mkIn.click();return}if(g){resetGT();setGuide(g)}};
+$('cGd').onclick=e=>{const sw=e.target.dataset&&e.target.dataset.sw;if(sw){if((sw==='brow')!==(KIND==='brow')){try{sessionStorage.setItem('tnm',sw)}catch(x){}location.href=location.pathname+'?tool=cam&m='+sw}return}const g=e.target.dataset&&e.target.dataset.g;if(g==='mk'){mkIn.click();return}if(g){resetGT();setGuide(g)}};
 $('cDel').onclick=()=>{if(!/^u\d+$/.test(guide))return;if(!confirm('Xóa khung này?'))return;UG.splice(+guide.slice(1),1);saveUG();guide=CHIPS[0][0];renderChips();setGuide(guide)};
 $('cRot').onclick=()=>{GT.r+=45;drawOv()};$('cFlip').onclick=()=>{GT.f=!GT.f;drawOv()};$('cRst').onclick=()=>{resetGT();drawOv()};
 $('cGhR').oninput=e=>{$('cGhost').style.opacity=e.target.value/100;$('cGhV').textContent=e.target.value+'%'};
 $('cTh').onclick=()=>{$('cFile').removeAttribute('capture');$('cFile').click()};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const r=$('cView').getBoundingClientRect();const W=1600,H=Math.round(W*r.height/r.width);c.width=W;c.height=H;cover(c.getContext('2d'),im,0,0,W,H);URL.revokeObjectURL(u);showShot(c)};im.src=u;e.target.value=''};
 addEventListener('resize',()=>{if(!$('cam').hidden)layout()});
-$('bCam').onclick=$('bCamTop').onclick=open;
+$('bCamTop').onclick=open;
+$('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment');f.click();setTimeout(()=>f.removeAttribute('capture'),1000)};
+try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
