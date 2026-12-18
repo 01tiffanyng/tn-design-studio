@@ -957,20 +957,12 @@ const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*
 mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const src=sketch(im);URL.revokeObjectURL(u);
  const g={src,k:KIND,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();tip();drawOv()};im.src=u;e.target.value=''};
 renderChips();
+const GIMG={};['front','q34','eye','closed','eyes2','half'].forEach(n=>{const i=new Image();i.onload=()=>drawOv();i.src='guides/'+n+'.png';GIMG[n]=i});
 const PRE={
- eye1:{art:'front',rot:0,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
- eye1t:{art:'front',rot:-24,cx:354,cy:535,fit:(W,H)=>W/330,w:2},
- eyes2:{art:'front',rot:0,cx:500,cy:535,fit:(W,H)=>W/700,w:1.8},
- half:{art:'front',rot:0,cx:330,cy:760,fit:(W,H)=>Math.min(W/440,H/720),w:1.8},
- eyes2up:{art:'front',rot:180,cx:500,cy:560,fit:(W,H)=>W/700,w:1.8},
- front:{art:'front',rot:0,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
- upside:{art:'front',rot:180,cx:500,cy:650,fit:(W,H)=>Math.min(W/780,H/1150)},
- diagL:{art:'r34',rot:-32,cx:500,cy:640,fit:(W,H)=>Math.min(W/700,H/1050)},
- diagR:{art:'l34',rot:32,cx:500,cy:640,fit:(W,H)=>Math.min(W/700,H/1050)},
- side:{art:'r34',rot:90,cx:500,cy:640,fit:(W,H)=>Math.min(H/880,W/1150)},
- brows2:{art:'front',rot:180,cx:500,cy:520,fit:(W,H)=>W/640,w:1.8},
- closed:{art:'closed',rot:-28,cx:480,cy:600,fit:(W,H)=>Math.min(W/820,H/1050),w:1.8},
- browEye:{art:'front',rot:-24,cx:350,cy:530,fit:(W,H)=>W/360,w:2},
+ front:{img:'front',rot:0,k:1.12},upside:{img:'front',rot:180,k:1.12},
+ diagL:{img:'q34',rot:-28,flip:true},diagR:{img:'q34',rot:28},side:{img:'q34',rot:90},
+ brows2:{img:'eyes2',rot:180,k:1.25},closed:{img:'closed',rot:-28,k:1.15},browEye:{img:'eye',rot:-24,k:1.1},
+ eye1:{img:'eye',rot:0,k:1.1},eye1t:{img:'eye',rot:-24,k:1.1},eyes2:{img:'eyes2',rot:0,k:1.25},half:{img:'half',rot:0,k:1.5},eyes2up:{img:'eyes2',rot:180,k:1.25},
  none:null};
 const GT={x:0,y:0,s:1,r:0,f:false};function resetGT(){GT.x=GT.y=GT.r=0;GT.s=1;GT.f=false}
 (()=>{const v=()=>document.getElementById('cView');const pts=new Map();let st=null;
@@ -994,9 +986,10 @@ function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.wi
  c.shadowColor='rgba(255,255,255,.45)';c.shadowBlur=3;
  if(/^u\d+$/.test(guide)){const u=UG[+guide.slice(1)];if(!u||!u.img.complete)return;c.shadowBlur=0;c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate(GT.r*Math.PI/180);c.scale(GT.s*(GT.f?-1:1),GT.s);c.translate(-W/2,-H/2);
   const im=u.img,k=Math.max(W/im.width,H/im.height);c.globalAlpha=Math.min(1,op*1.1);c.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);c.restore();return}
- const P=PRE[guide];if(!P)return;
- c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*(GT.f?-1:1),GT.s);c.translate(-W/2,-H/2);
- const s=P.fit(W,H);drawArt(c,P.art,W/2-P.cx*s,H/2-P.cy*s,s,op,P.w||1.6);c.restore();
+ const P=PRE[guide];if(!P)return;const im=GIMG[P.img];if(!im||!im.complete||!im.naturalWidth)return;c.shadowBlur=0;
+ c.save();c.translate(W/2+GT.x,H/2+GT.y);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*((GT.f!==!!P.flip)?-1:1),GT.s);
+ const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,k=Math.min(bw/im.width,bh/im.height)*(P.k||1);
+ c.globalAlpha=Math.min(1,op*.9);c.drawImage(im,-im.width*k/2,-im.height*k/2,im.width*k,im.height*k);c.restore();
  c.shadowBlur=0}
 function layout(){const w=$('cWrap'),bw=w.clientWidth-20,bh=w.clientHeight;const k=Math.min(bw/AR[0],bh/AR[1]);const v=$('cView');v.style.width=Math.floor(AR[0]*k)+'px';v.style.height=Math.floor(AR[1]*k)+'px';drawOv()}
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
