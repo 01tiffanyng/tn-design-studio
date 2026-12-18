@@ -1127,7 +1127,7 @@ const GEYE={closed:[[170,282,368]],eye:[[335,285,445]],eye34:[[165,265,362]],eye
 const FL={on:true,lm:null,loading:false,err:false,hist:[],miss:0};try{FL.on=localStorage.getItem('tnDist')!=='0'}catch(e){}
 const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 async function loadFL(){if(FL.lm||FL.loading||FL.err)return;FL.loading=true;try{const m=await import(MPV+'/vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
- const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35});
+ const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.3,minFacePresenceConfidence:.3,minTrackingConfidence:.3});
  try{FL.lm=await m.FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){FL.lm=await m.FaceLandmarker.createFromOptions(fs,opt('CPU'))}}catch(e){FL.err=true;console.warn('face',e)}FL.loading=false}
 const FC=document.createElement('canvas');
 function distPill(t,cls){const e=$('cDist');if(!e)return;if(!t){e.hidden=true;return}e.hidden=false;e.textContent=t;e.className='ctip cdist '+(cls||'')}
@@ -1138,9 +1138,9 @@ function distCheck(){const camOn=!$('cam').hidden&&!shot&&stream&&vid.videoWidth
  const th=(P.rot+GT.r)*Math.PI/180,sc=Math.min(1,360/Math.hypot(W,H)),D=Math.ceil(Math.hypot(W,H)*sc);if(FC.width!==D){FC.width=FC.height=D}
  const x=FC.getContext('2d');x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,D,D);x.translate(D/2,D/2);x.rotate(-th);x.scale(sc,sc);
  x.beginPath();x.rect(-W/2,-H/2,W,H);x.clip();const vw=vid.videoWidth,vh=vid.videoHeight,k0=Math.max(W/vw,H/vh)*zoom;if(facing==='user')x.scale(-1,1);x.drawImage(vid,-vw*k0/2,-vh*k0/2,vw*k0,vh*k0);
- let res;try{res=FL.lm.detect(FC)}catch(e){return}
+ let res;try{const ts=Math.max((FL.ts||0)+1,performance.now());FL.ts=ts;res=FL.lm.detectForVideo(FC,ts)}catch(e){return}
  const L=res&&res.faceLandmarks&&res.faceLandmarks[0];
- if(!L){FL.miss++;FL.hist=[];if(FL.miss>2)distPill('Chưa thấy mắt khách trong khung','wait');return}FL.miss=0;
+ if(!L){FL.miss++;FL.hist=[];if(FL.miss>4)distPill('Chưa thấy mắt · lùi máy cho thấy cả mặt, rồi đưa lại gần từ từ','wait');return}FL.miss=0;
  const q=i=>[(L[i].x*D-D/2)/sc,(L[i].y*D-D/2)/sc];
  const eyes=[[33,133],[362,263]].map(([a,b])=>{const p=q(a),s=q(b);return{c:[(p[0]+s[0])/2,(p[1]+s[1])/2],w:Math.hypot(p[0]-s[0],p[1]-s[1])}});
  const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(bw/iw,bh/ih)*(P.k||1)*GT.s,f=(GT.f!==!!P.flip)?-1:1;
@@ -1149,13 +1149,13 @@ function distCheck(){const camOn=!$('cam').hidden&&!shot&&stream&&vid.videoWidth
  const gw=Math.max(...ge.map(e=>e.w)),dw=Math.max(...eyes.map(e=>e.w));let dc,gc;
  if(ge.length>1){dc=[(eyes[0].c[0]+eyes[1].c[0])/2,(eyes[0].c[1]+eyes[1].c[1])/2];gc=[(ge[0].c[0]+ge[1].c[0])/2,(ge[0].c[1]+ge[1].c[1])/2]}
  else{dc=(eyes[0].w>eyes[1].w?eyes[0]:eyes[1]).c;gc=ge[0].c}
- window.__FLD={dw,gw,eyes,ge,D,sc,W,H,k}; FL.hist.push(dw/gw);if(FL.hist.length>3)FL.hist.shift();const ratio=FL.hist.reduce((a,b)=>a+b)/FL.hist.length;
+ FL.hist.push(dw/gw);if(FL.hist.length>3)FL.hist.shift();const ratio=FL.hist.reduce((a,b)=>a+b)/FL.hist.length;
  const d=[dc[0]-gc[0],dc[1]-gc[1]],cb=Math.cos(th),sb=Math.sin(th),dv=[d[0]*cb-d[1]*sb,d[0]*sb+d[1]*cb],lim=Math.min(W,H)*.09;
  if(ratio<.8)distPill(ratio<.6?'⬆ Xa quá · đưa máy lại gần':'⬆ Hơi xa · đưa máy gần thêm chút','warn');
  else if(ratio>1.25)distPill(ratio>1.5?'⬇ Gần quá · lùi máy ra':'⬇ Hơi gần · lùi máy ra chút','warn');
  else if(Math.hypot(dv[0],dv[1])>lim){const h=Math.abs(dv[0])>Math.abs(dv[1]);distPill(h?(dv[0]>0?'➡ Dời máy sang phải':'⬅ Dời máy sang trái'):(dv[1]>0?'⬇ Dời máy xuống':'⬆ Dời máy lên'),'warn')}
  else distPill('✓ Khoảng cách & bố cục đẹp · bấm chụp','ok')}
-setInterval(()=>{try{distCheck()}catch(e){}},350);
+setInterval(()=>{try{distCheck()}catch(e){}},130);
 function layout(){const w=$('cWrap'),bw=w.clientWidth-20,bh=w.clientHeight;const k=Math.min(bw/AR[0],bh/AR[1]);const v=$('cView');v.style.width=Math.floor(AR[0]*k)+'px';v.style.height=Math.floor(AR[1]*k)+'px';drawOv()}
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 function err(m){$('cErr').hidden=false;$('cErr').innerHTML='<div>'+m+'<br><br><button class="btn" id="cFb" style="background:#f3e9e4;color:#2a1715">Mở camera của máy</button></div>';$('cFb').onclick=()=>{$('cFile').setAttribute('capture',facing==='user'?'user':'environment');$('cFile').click()}}
