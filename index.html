@@ -501,18 +501,18 @@ $('bSave').onclick=()=>{if(!img)return;const oc=document.createElement('canvas')
  oc.toBlob(b=>saveFile(b,(KIND==='lash'?'thiet-ke-mi':KIND==='liner'?'thiet-ke-eyeliner':'thiet-ke-chan-may')+'.jpg'),'image/jpeg',.92)};
 
 // ---------- thư viện mẫu
-const TPL_LASH=[["Natural Classic", {"stamp": 0, "len": 11}], ["Round Classic", {"stamp": 1, "len": 11}], ["Open Eye Classic", {"stamp": 2, "len": 11}], ["Reversed Classic", {"stamp": 3, "len": 11}], ["Volume", {"stamp": 4, "len": 11}]];
+const TPL_LASH=[["Natural Classic", {"stamp": 0, "len": 11}], ["Round Classic", {"stamp": 1, "len": 11}, 1], ["Open Eye Classic", {"stamp": 2, "len": 11}, 1], ["Reversed Classic", {"stamp": 3, "len": 11}, 1], ["Volume", {"stamp": 4, "len": 11}]];
 const TPL_BROW=[['Ombre',{shape:'soft',style:'ombre',color:'#5b4236',op:.75,thick:1}],['Hybrid',{shape:'soft',style:'hybrid',color:'#5b4236',op:.75,thick:1}],['Hairstroke',{shape:'soft',style:'hair',color:'#2c2220',op:.8,thick:1}],
  ['Ngang Powder',{shape:'straight',style:'powder',color:'#6f4e3d',op:.7,thick:1},1],['Cong cao Hairstroke',{shape:'arch',style:'hair',color:'#3f2c24',op:.85,thick:1},1],
  ['Mày mảnh',{shape:'arch',style:'ombre',color:'#3f2c24',op:.8,thick:.75},1],['Mày ngang dày kiểu Hàn',{shape:'straight',style:'hybrid',color:'#5b4236',op:.7,thick:1.3},1]];
 const TPL_LINER=[['Eyeliner sắc nét',{style:'sharp',thick:1,wing:1,angle:18,op:.95}],['Shading eyeliner',{style:'shade',thick:1.3,wing:.8,angle:15,op:.8}]];
 const TPL=KIND==='lash'?TPL_LASH:KIND==='liner'?TPL_LINER:TPL_BROW;let tplOn=-1;
 window.PRO=window.PRO||false;
-const FREE={tech:['classic','hybrid','v3','v5'],map:['natural'],curl:['C'],lcol:['#141010','#4a2c1d'],shape:['soft'],style:['ombre','hybrid','hair'],bcol:['#5b4236','#2c2220'],
- lstyle:['sharp','shade'],ncol:['#141010','#4a2c1d']};
+const FREE={tech:['classic','hybrid','v3','v5'],map:['natural'],curl:['C'],lcol:['#141010'],shape:['soft'],style:['ombre','hybrid','hair'],bcol:['#5b4236'],
+ lstyle:['sharp','shade'],ncol:['#141010'],msub:['lines']};
 const locked=(fn,v)=>!window.PRO&&FREE[fn]&&!FREE[fn].includes(v);
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';document.body.appendChild(d)}d.textContent=t;d.classList.add('on');clearTimeout(window._tt);window._tt=setTimeout(()=>d.classList.remove('on'),2600)}
-const PROMSG='🔒 Phần nâng cao. Liên hệ Tiffany để mở bản đầy đủ.';
+const PROMSG='🔒 Bản đầy đủ mới dùng được. Liên hệ Tiffany để mở.';
 window.onPro=()=>{buildLib();panel()};
 function thumb(i){const c=document.createElement('canvas');c.width=240;c.height=150;const x=c.getContext('2d');x.fillStyle='#f4ddd3';x.fillRect(0,0,240,150);
  const eye={in:[52,98],out:[190,90],iris:[118,98],lid:[120,74],wing:[40,170]};
@@ -529,6 +529,7 @@ function thumb(i){const c=document.createElement('canvas');c.width=240;c.height=
 function buildLib(){const box=$('libs');box.innerHTML='';TPL.forEach(([n,,pro],i)=>{const lk=pro&&!window.PRO;const d=document.createElement('div');d.className='tp'+(i===tplOn?' on':'')+(lk?' lk':'');d.appendChild(thumb(i));
  const sp=document.createElement('span');sp.textContent=(lk?'🔒 ':'')+n;d.appendChild(sp);d.dataset.i=i;box.appendChild(d);bindDrag(d,i)})}
 function applyTpl(i){if(TPL[i][2]&&!window.PRO){toast(PROMSG);return}if(!img){$('file').click();return}tplOn=i;const t=TPL[i][1];if(KIND==='lash'){Object.assign(LASH,t);if(t.stamp!=null)LASH.zones=[...ZDEF[t.stamp]]}else if(KIND==='liner')Object.assign(LINER,t);else{Object.assign(BROW,t);brows=null}
+ if(!window.PRO){if(KIND==='brow')BROW.color='#5b4236';else if(KIND==='lash')LASH.color='#141010';else LINER.color='#141010'}
  document.querySelectorAll('.tp').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));if(mode!=='design')setMode('design');else{panel();redraw()}}
 function bindDrag(el,i){let st=null,gh=null;
  const strip=()=>{const r=$('lib').getBoundingClientRect();return r.width>r.height};
@@ -614,11 +615,11 @@ function panel(){const p=$('panel');
  <div class="sec" ${G.t5on?'':'hidden'}><h4>Tỉ lệ vàng · 5 con mắt</h4><div class="meas" id="t5m"></div><p class="note">1 đường ngang vàng qua 2 mắt, 6 đường dọc xanh: mép mặt, đuôi mắt, đầu mắt. Kéo cho đúng mặt khách. Mặt chuẩn tỉ lệ vàng khi 5 phần gần bằng nhau (≈20%), khoảng giữa 2 mắt bằng 1 con mắt.</p></div>
  <div class="sec" ${G.t3on?'':'hidden'}><h4>3 phần khuôn mặt</h4><div class="meas" id="t3m"></div><p class="note">4 đường vàng: chân tóc, chân mày, chân mũi, cằm. Kéo cho đúng mặt khách. Mặt cân đối khi 3 phần gần bằng nhau (≈33%).</p></div>
  <div class="sec"><h4>Đường kẻ</h4><div class="chips">
- <button data-g="t5" class="${G.t5on?'on':''}">Tỉ lệ vàng 5 mắt</button><button data-g="t3" class="${G.t3on?'on':''}">3 phần mặt</button><button data-g="grid" class="${G.grid?'on':''}">Lưới</button><button data-g="vp">+ Cặp đường dọc</button><button data-g="hl">+ Đường ngang</button><button data-g="arc">+ Đường cong</button>
+ <button data-g="t5" class="${G.t5on?'on':''}">Tỉ lệ vàng 5 mắt</button><button data-g="t3" class="${G.t3on?'on':''}">3 phần mặt</button><button data-g="grid" class="${G.grid?'on':''}">Lưới</button><button data-g="vp">${window.PRO?"":"🔒 "}+ Cặp đường dọc</button><button data-g="hl">${window.PRO?"":"🔒 "}+ Đường ngang</button><button data-g="arc">${window.PRO?"":"🔒 "}+ Đường cong</button>
  <button data-g="thin" class="${G.thin?'on':''}">Nét mảnh</button><button data-g="lock" class="${G.lock?'on':''}">${G.lock?'Đã khóa':'Khóa đường'}</button><button data-g="del">Xóa đường đang chọn</button><button data-g="reset">Đặt lại</button></div>
  <p class="note">Lúc đầu chỉ có trục giữa và 3 phần mặt. Bấm + để thêm đường, bấm vào 1 đường để chọn (hiện chấm), kéo để chỉnh, rồi 'Xóa đường đang chọn' nếu không cần. Bấm trục đỏ để hiện chấm xoay cho thẳng mặt. Kéo chấm vàng để chỉnh từng đường vàng. Dùng 2 ngón tay để phóng to và di chuyển ảnh.</p></div>
  ${dotSec()}<div class="sec"><button class="btn" id="goD">Tiếp: thiết kế ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'} →</button></div>`;
-  p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,R=IW*.1;
+  p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,R=IW*.1;if(['vp','hl','arc'].includes(g)&&!window.PRO){toast(PROMSG);return}
    if(g==='t5')G.t5on=!G.t5on;else if(g==='t3')G.t3on=!G.t3on;else if(g==='grid')G.grid=!G.grid;else if(g==='thin')G.thin=!G.thin;else if(g==='lock')G.lock=!G.lock;else if(g==='reset')gDefaults();
    else if(g==='vp'){G.vp.push({x:IW*(.06+.07*G.vp.length)});G.sel='vp'+(G.vp.length-1)}
    else if(g==='hl'){G.hl.push({y:G.t3.brow+IH*(.06+.04*G.hl.length)});G.sel='hl'+(G.hl.length-1)}
@@ -627,10 +628,10 @@ function panel(){const p=$('panel');
    else if(g==='del'&&G.sel&&G.sel.startsWith('t5'))G.t5on=false;
    else if(g==='del'&&G.sel&&G.sel!=='O'){const t=G.sel.slice(0,2),i=+G.sel.slice(2);({vp:G.vp,hl:G.hl,ar:G.arcs})[t].splice(i,1);G.sel=null}
    panel();redraw()});
-  bindAng();t3Panel();t5Panel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
+  bindAng();t3Panel();t5Panel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{if(locked('msub',b.dataset.v)){toast(PROMSG);return}msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
  if(mode==='measure'){p.innerHTML=`<div class="sec"><h4>Cách đo</h4>${chips([['lines','Đường kẻ tự chỉnh'],['points','Điểm tự tính tỉ lệ']],msub,'msub')}</div>
  <div class="sec"><h4>Chỉnh ảnh cho thẳng</h4>${rgI('Xoay ảnh','rAng',-20,20,.5,fineAng,v=>v+'°')}<p class="note">Kéo cho 2 mắt nằm ngang theo lưới. Ảnh nằm ngang hẳn thì bấm "Xoay ảnh" trên cùng (xoay 90°).</p></div><div class="sec"><h4>Tỉ lệ khuôn mặt</h4><div class="meas" id="meas"></div><p class="note">Đường xanh lá: đầu chân mày (thẳng từ cánh mũi). Vàng: đỉnh (cánh mũi qua mép ngoài tròng đen). Hồng: đuôi (cánh mũi qua đuôi mắt).</p></div>
- ${dotSec()}<div class="sec"><button class="btn" id="goD">Tiếp: thiết kế ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'} →</button></div>`;bindAng();measPanel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
+ ${dotSec()}<div class="sec"><button class="btn" id="goD">Tiếp: thiết kế ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'} →</button></div>`;bindAng();measPanel();p.querySelectorAll('[data-fn=msub]').forEach(b=>b.onclick=()=>{if(locked('msub',b.dataset.v)){toast(PROMSG);return}msub=b.dataset.v;setMode('measure')});$('goD').onclick=()=>setMode('design');return}
  if(KIND==='lash'){p.innerHTML=(LASH.stamp!=null?`<div class="sec"><p class="note" style="margin:0">Đang dùng mẫu vẽ tay <b>${STAMPS[LASH.stamp].n}</b>. Đổi màu và độ dài bên dưới. Chọn kỹ thuật thì chuyển sang mi vẽ tự động.</p></div>`:'')+`<div class="sec"><h4>1 · Kỹ thuật</h4>${chips(TECH,LASH.tech,'tech')}</div>
  <div class="sec"><h4>2 · Mapping</h4>${chips(MAPS,LASH.map,'map')}</div>
  <div class="sec"><h4>3 · Độ cong</h4>${chips(CURLS.map(c=>[c,c]),LASH.curl,'curl')}</div>
@@ -756,24 +757,38 @@ const SB=window.SB=supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistS
 const side=document.getElementById('side');if(!side)return;
 const h=document.createElement('h6');h.textContent='Tài khoản';const box=document.createElement('div');box.className='acct';box.id='acct';
 side.insertBefore(box,side.querySelector('h6'));side.insertBefore(h,box);
-let user=null;
-async function refresh(){const {data}=await SB.auth.getSession();user=data.session&&data.session.user;let pro=false;
- if(user){try{const r=await SB.rpc('is_member');pro=!!r.data}catch(e){}}
- const was=window.PRO;window.PRO=pro;if(was!==pro&&window.onPro)window.onPro();
- box.innerHTML=user?`<span class="em">${user.email}</span><span class="badge ${pro?'':'basic'}">${pro?'✓ Bản đầy đủ':'Bản cơ bản'}</span>${pro?'':'<span class="em">Email chưa được duyệt. Liên hệ Tiffany để mở bản đầy đủ.</span>'}<button class="tb" id="aOut">Đăng xuất</button>`
-  :`<span class="badge basic">Bản cơ bản</span><button class="tb" id="aIn">🔑 Đăng nhập / Đăng ký</button>`;
- const i=document.getElementById('aIn');if(i)i.onclick=open;const o=document.getElementById('aOut');if(o)o.onclick=async()=>{await SB.auth.signOut();refresh()}}
-function open(){const m=document.createElement('div');m.className='amodal';m.innerHTML=`<div class="box"><button class="x" aria-label="Đóng">×</button><h3>Đăng nhập</h3>
- <p>Học viên TN Academy dùng email đã đăng ký khóa học để mở bản đầy đủ.</p>
+let user=null,plan='basic',gate=null;
+const LBL={admin:'✓ Quản lý · bản đầy đủ',full:'✓ Bản đầy đủ',basic:'Bản cơ bản'};
+async function refresh(){const {data}=await SB.auth.getSession();user=data.session&&data.session.user;plan='basic';
+ if(!user){showGate();box.innerHTML='';return}
+ if(gate){gate.remove();gate=null}
+ try{const r=await SB.rpc('my_plan');if(r.data)plan=r.data}catch(e){}
+ const pro=plan!=='basic',was=window.PRO;window.PRO=pro;if(was!==pro&&window.onPro)window.onPro();
+ box.innerHTML=`<span class="em">${user.email}</span><span class="badge ${pro?'':'basic'}">${LBL[plan]||plan}</span>${pro?'':'<span class="em">Muốn dùng bản đầy đủ, liên hệ Tiffany.</span>'}${plan==='admin'?'<button class="tb" id="aAdm">👥 Quản lý học viên</button>':''}<button class="tb" id="aOut">Đăng xuất</button>`;
+ const o=document.getElementById('aOut');if(o)o.onclick=async()=>{await SB.auth.signOut();refresh()};
+ const ad=document.getElementById('aAdm');if(ad)ad.onclick=admin}
+function showGate(){if(gate)return;gate=document.createElement('div');gate.className='amodal';gate.style.background='#5a2238';
+ gate.innerHTML=`<div class="box"><h3>TN Design Studio</h3><p>Đăng nhập bằng email để dùng app. Lần đầu bấm <b>Tạo tài khoản</b>.</p>
  <input id="aE" type="email" autocomplete="email" placeholder="Email"><input id="aP" type="password" autocomplete="current-password" placeholder="Mật khẩu (ít nhất 6 ký tự)">
  <div class="row2"><button class="btn" id="aLogin">Đăng nhập</button><button class="btn ghost" id="aSign">Tạo tài khoản</button></div><div class="msg" id="aMsg"></div></div>`;
- document.body.appendChild(m);const msg=t=>m.querySelector('#aMsg').textContent=t;
- m.querySelector('.x').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+ document.body.appendChild(gate);const m=gate,msg=t=>m.querySelector('#aMsg').textContent=t;
  const go=async(signup)=>{const email=m.querySelector('#aE').value.trim(),password=m.querySelector('#aP').value;if(!email||password.length<6){msg('Nhập email và mật khẩu (ít nhất 6 ký tự)');return}
-  msg('Đang xử lý…');const r=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
+  msg('Đang xử lý…');let r;try{r=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password})}catch(e){msg('Không kết nối được, kiểm tra mạng');return}
   if(r.error){msg(/Invalid login/i.test(r.error.message)?'Sai email hoặc mật khẩu':/registered/i.test(r.error.message)?'Email này đã có tài khoản, bấm Đăng nhập':r.error.message);return}
-  m.remove();await refresh();toast(window.PRO?'Đã mở bản đầy đủ':'Đã đăng nhập · bản cơ bản')};
- m.querySelector('#aLogin').onclick=()=>go(false);m.querySelector('#aSign').onclick=()=>go(true)}
+  await refresh();toast(window.PRO?'Chào mừng · bản đầy đủ':'Chào mừng · bản cơ bản')};
+ m.querySelector('#aLogin').onclick=()=>go(false);m.querySelector('#aSign').onclick=()=>go(true);
+ m.querySelector('#aP').addEventListener('keydown',e=>{if(e.key==='Enter')go(false)})}
+async function admin(){const m=document.createElement('div');m.className='amodal';m.innerHTML=`<div class="box" style="width:min(560px,100%)"><button class="x" aria-label="Đóng">×</button><h3>Quản lý học viên</h3>
+ <p>Học viên đăng ký xong sẽ hiện ở đây. Chọn <b>Đầy đủ</b> để mở hết tính năng cho người đó.</p><input id="aQ" placeholder="Tìm email…"><div id="aL" style="max-height:55vh;overflow:auto">Đang tải…</div></div>`;
+ document.body.appendChild(m);m.querySelector('.x').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+ const r=await SB.from('profiles').select('id,email,plan,created_at').order('created_at',{ascending:false});const L=m.querySelector('#aL');
+ if(r.error){L.textContent='Lỗi: '+r.error.message;return}
+ const draw=()=>{const q=m.querySelector('#aQ').value.trim().toLowerCase();const rows=r.data.filter(x=>!q||(x.email||'').toLowerCase().includes(q));
+  L.innerHTML=rows.length?rows.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #f1e2dd"><div style="flex:1;min-width:0"><div style="font-size:14px;word-break:break-all">${x.email}</div><div style="font-size:11.5px;color:#6e5551">Đăng ký ${new Date(x.created_at).toLocaleDateString('vi-VN')}</div></div>
+   <div class="chips"><button data-id="${x.id}" data-p="basic" class="${x.plan==='basic'?'on':''}">Cơ bản</button><button data-id="${x.id}" data-p="full" class="${x.plan==='full'?'on':''}">Đầy đủ</button></div></div>`).join(''):'<p>Chưa có học viên nào đăng ký.</p>';
+  L.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const u=await SB.from('profiles').update({plan:b.dataset.p}).eq('id',b.dataset.id);if(u.error){toast('Chưa lưu được: '+u.error.message);return}
+   r.data.find(x=>x.id===b.dataset.id).plan=b.dataset.p;draw();toast('Đã lưu')})};
+ m.querySelector('#aQ').oninput=draw;draw()}
 SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
 })();
 </script>
