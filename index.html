@@ -845,6 +845,8 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
 .cam .ccount{position:absolute;inset:0;display:grid;place-items:center;font:700 96px "Playfair Display",serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.5);pointer-events:none}
 .cam .cflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}
 .cam .ctip{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(18,16,16,.6);padding:6px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#cTools{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start!important;scrollbar-width:none}#cTools::-webkit-scrollbar{display:none}#cTools .cic{flex:none;white-space:nowrap;padding:0 12px}
+.cam .cdist{top:46px;font-weight:600;transition:background .2s}.cam .cdist.warn{background:rgba(196,110,40,.85)}.cam .cdist.ok{background:rgba(52,140,90,.85)}.cam .cdist.wait{background:rgba(18,16,16,.5);font-weight:400}
 .cam .cerr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;background:#121010}
 .cam .czoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(18,16,16,.55);padding:5px;border-radius:999px}
 .cam .czoom button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#f3e9e4;font:600 12px inherit;font-family:inherit;cursor:pointer}
@@ -878,14 +880,14 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
   </div>
  </div>
  <div class="cbar" id="cTools" hidden style="justify-content:center;padding-top:0">
-  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button><button class="cic" id="cRot">↻ Xoay</button><button class="cic" id="cFlip">⇋ Lật</button><button class="cic" id="cRst">Đặt lại</button><button class="cic" id="cDel">🗑 Xóa khung tự tạo</button>
+  <button class="cic" id="cFl">⚡ Đèn</button><button class="cic" id="cTm">⏱ 0s</button><button class="cic" id="cOp">Nét 100%</button><button class="cic" id="cGr"># Lưới</button><button class="cic on" id="cDs">📏 Báo xa/gần: Bật</button><button class="cic" id="cRot">↻ Xoay</button><button class="cic" id="cFlip">⇋ Lật</button><button class="cic" id="cRst">Đặt lại</button><button class="cic" id="cDel">🗑 Xóa khung tự tạo</button>
  </div>
  <div class="cwrap" id="cWrap"><div class="cview" id="cView">
   <video id="cVid" playsinline muted autoplay></video>
   <img class="cghost" id="cGhost" alt="" hidden>
   <img class="cshot" id="cShot" alt="" hidden>
   <canvas class="cov" id="cOv"></canvas>
-  <div class="ctip" id="cTip"></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
+  <div class="ctip" id="cTip"></div><div class="ctip cdist" id="cDist" hidden></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
   <div class="cgh" id="cGhB" hidden><span>Ảnh<br>trước</span><input type="range" id="cGhR" min="0" max="80" value="40"><span id="cGhV">40%</span></div>
   <div class="czoom" id="cZm"><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
   <div class="ccount" id="cCnt"></div>
@@ -906,7 +908,7 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
 </div>
 <script>
 (()=>{const $=id=>document.getElementById(id);
-let stream=null,facing='environment',guide=(KIND==='brow'?'b2':'l1'),timer=0,grid=false,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
+let stream=null,facing='environment',guide=(KIND==='brow'?'b2':'l1'),timer=0,grid=0,flash=false,shot=null,busy=false,lineOp=1,zoom=1,phase='before',AR=[4,5];
 const BA={before:null,after:null,beforeGuide:null};
 const vid=$('cVid'),ov=$('cOv');
 const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',none:'Giữ máy thẳng, đủ sáng',
@@ -1094,7 +1096,7 @@ const GT={x:0,y:0,s:1,r:0,f:false};function resetGT(){GT.x=GT.y=GT.r=0;GT.s=1;GT
 })();
 function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.width=r.width*d;ov.height=r.height*d;const c=ov.getContext('2d');c.setTransform(d,0,0,d,0,0);
  const W=r.width,H=r.height;c.clearRect(0,0,W,H);if(shot)return;
- if(grid){c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=1;for(let i=1;i<3;i++){c.beginPath();c.moveTo(W*i/3,0);c.lineTo(W*i/3,H);c.moveTo(0,H*i/3);c.lineTo(W,H*i/3);c.stroke()}}
+ gridLines(c,W,H);
  if(guide==='none')return;
  const op=lineOp*(phase==='after'&&BA.before?.45:1);
  c.shadowColor='rgba(255,255,255,.45)';c.shadowBlur=3;
@@ -1105,6 +1107,55 @@ function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.wi
  const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,k=Math.min(bw/im.width,bh/im.height)*(P.k||1);
  c.globalAlpha=Math.min(1,op*.9);c.drawImage(im,-im.width*k/2,-im.height*k/2,im.width*k,im.height*k);c.restore();
  c.shadowBlur=0}
+// ---- bố cục: lưới 1/3, tỉ lệ vàng, xoắn ốc vàng
+const PHI=1.6180339887;const GRN=['# Lưới','# Lưới 1/3','φ Tỉ lệ vàng','🌀 Xoắn ốc vàng','🌀 Xoắn ốc ↔','🌀 Xoắn ốc ↕','🌀 Xoắn ốc ⤡'];
+function gridLines(c,W,H){if(!grid)return;c.save();c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1;
+ if(grid===1){for(let i=1;i<3;i++){c.beginPath();c.moveTo(W*i/3,0);c.lineTo(W*i/3,H);c.moveTo(0,H*i/3);c.lineTo(W,H*i/3);c.stroke()}}
+ else if(grid===2){const a=1/PHI/PHI,b=1/PHI;[a,b].forEach(t=>{c.beginPath();c.moveTo(W*t,0);c.lineTo(W*t,H);c.moveTo(0,H*t);c.lineTo(W,H*t);c.stroke()});
+  c.fillStyle='rgba(255,255,255,.75)';[a,b].forEach(x=>[a,b].forEach(y=>{c.beginPath();c.arc(W*x,H*y,3,0,7);c.fill()}))}
+ else{const o=grid-3;c.translate(o&1?W:0,o&2?H:0);c.scale(o&1?-1:1,o&2?-1:1);let x=0,y=0,w=W,h=H;c.lineWidth=1.3;c.strokeStyle='rgba(255,255,255,.45)';
+  const cut=c.strokeStyle,thin='rgba(255,255,255,.16)';
+  for(let i=0;i<10;i++){let cx,cy,rx,ry,a0,a1,lx0,ly0,lx1,ly1;const s=i%4;
+   if(s===0){const p=h/PHI;cx=x+w;cy=y+p;rx=w;ry=p;a0=Math.PI;a1=1.5*Math.PI;lx0=x;ly0=y+p;lx1=x+w;ly1=y+p;y+=p;h-=p}
+   else if(s===1){const p=w/PHI;cx=x+p;cy=y;rx=p;ry=h;a0=Math.PI/2;a1=Math.PI;lx0=x+p;ly0=y;lx1=x+p;ly1=y+h;x+=p;w-=p}
+   else if(s===2){const p=h/PHI;cx=x;cy=y+h-p;rx=w;ry=p;a0=0;a1=Math.PI/2;lx0=x;ly0=y+h-p;lx1=x+w;ly1=y+h-p;h-=p}
+   else{const p=w/PHI;cx=x+w-p;cy=y+h;rx=p;ry=h;a0=-Math.PI/2;a1=0;lx0=x+w-p;ly0=y;lx1=x+w-p;ly1=y+h;w-=p}
+   c.strokeStyle=thin;c.beginPath();c.moveTo(lx0,ly0);c.lineTo(lx1,ly1);c.stroke();c.strokeStyle=cut;c.beginPath();c.ellipse(cx,cy,rx,ry,0,a0,a1);c.stroke()}}
+ c.restore()}
+// ---- báo xa / gần / lệch (nhận mắt khách bằng MediaPipe, chạy ngay trên máy)
+const GEYE={closed:[[170,282,368]],eye:[[335,285,445]],eye34:[[165,265,362]],eyes2:[[195,145,372],[195,450,372]],front:[[86,220,322],[88,380,322]],lie:[[46,322,300],[38,413,275]],q34:[[76,338,328],[46,452,324]],half:[[106,300,426]]};
+const FL={on:true,lm:null,loading:false,err:false,hist:[],miss:0};try{FL.on=localStorage.getItem('tnDist')!=='0'}catch(e){}
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+async function loadFL(){if(FL.lm||FL.loading||FL.err)return;FL.loading=true;try{const m=await import(MPV+'/vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
+ const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35});
+ try{FL.lm=await m.FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){FL.lm=await m.FaceLandmarker.createFromOptions(fs,opt('CPU'))}}catch(e){FL.err=true;console.warn('face',e)}FL.loading=false}
+const FC=document.createElement('canvas');
+function distPill(t,cls){const e=$('cDist');if(!e)return;if(!t){e.hidden=true;return}e.hidden=false;e.textContent=t;e.className='ctip cdist '+(cls||'')}
+function distCheck(){const camOn=!$('cam').hidden&&!shot&&stream&&vid.videoWidth;const P=PRE[guide];
+ if(!FL.on||!camOn||!P||!GEYE[P.img]){distPill('');return}
+ if(!FL.lm){if(!FL.err){distPill('Đang bật báo xa/gần…','wait');loadFL()}else distPill('');return}
+ const r=$('cView').getBoundingClientRect(),W=r.width,H=r.height,im=GIMG[P.img];if(!W||!im||!im.naturalWidth)return;
+ const th=(P.rot+GT.r)*Math.PI/180,sc=Math.min(1,360/Math.hypot(W,H)),D=Math.ceil(Math.hypot(W,H)*sc);if(FC.width!==D){FC.width=FC.height=D}
+ const x=FC.getContext('2d');x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,D,D);x.translate(D/2,D/2);x.rotate(-th);x.scale(sc,sc);
+ x.beginPath();x.rect(-W/2,-H/2,W,H);x.clip();const vw=vid.videoWidth,vh=vid.videoHeight,k0=Math.max(W/vw,H/vh)*zoom;if(facing==='user')x.scale(-1,1);x.drawImage(vid,-vw*k0/2,-vh*k0/2,vw*k0,vh*k0);
+ let res;try{res=FL.lm.detect(FC)}catch(e){return}
+ const L=res&&res.faceLandmarks&&res.faceLandmarks[0];
+ if(!L){FL.miss++;FL.hist=[];if(FL.miss>2)distPill('Chưa thấy mắt khách trong khung','wait');return}FL.miss=0;
+ const q=i=>[(L[i].x*D-D/2)/sc,(L[i].y*D-D/2)/sc];
+ const eyes=[[33,133],[362,263]].map(([a,b])=>{const p=q(a),s=q(b);return{c:[(p[0]+s[0])/2,(p[1]+s[1])/2],w:Math.hypot(p[0]-s[0],p[1]-s[1])}});
+ const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(bw/iw,bh/ih)*(P.k||1)*GT.s,f=(GT.f!==!!P.flip)?-1:1;
+ const C=[W/2+GT.x+(P.dx||0)*W-W/2,H/2+GT.y+(P.dy||0)*H-H/2],cs=Math.cos(-th),sn=Math.sin(-th),Cr=[C[0]*cs-C[1]*sn,C[0]*sn+C[1]*cs];
+ const ge=GEYE[P.img].map(([w,ex,ey])=>({w:w*k,c:[Cr[0]+f*(ex*iw/600-iw/2)*k,Cr[1]+(ey*ih/(P.img==='half'?1063:747)-ih/2)*k]}));
+ const gw=Math.max(...ge.map(e=>e.w)),dw=Math.max(...eyes.map(e=>e.w));let dc,gc;
+ if(ge.length>1){dc=[(eyes[0].c[0]+eyes[1].c[0])/2,(eyes[0].c[1]+eyes[1].c[1])/2];gc=[(ge[0].c[0]+ge[1].c[0])/2,(ge[0].c[1]+ge[1].c[1])/2]}
+ else{dc=(eyes[0].w>eyes[1].w?eyes[0]:eyes[1]).c;gc=ge[0].c}
+ FL.hist.push(dw/gw);if(FL.hist.length>3)FL.hist.shift();const ratio=FL.hist.reduce((a,b)=>a+b)/FL.hist.length;
+ const d=[dc[0]-gc[0],dc[1]-gc[1]],cb=Math.cos(th),sb=Math.sin(th),dv=[d[0]*cb-d[1]*sb,d[0]*sb+d[1]*cb],lim=Math.min(W,H)*.09;
+ if(ratio<.8)distPill(ratio<.6?'⬆ Xa quá · đưa máy lại gần':'⬆ Hơi xa · đưa máy gần thêm chút','warn');
+ else if(ratio>1.25)distPill(ratio>1.5?'⬇ Gần quá · lùi máy ra':'⬇ Hơi gần · lùi máy ra chút','warn');
+ else if(Math.hypot(dv[0],dv[1])>lim){const h=Math.abs(dv[0])>Math.abs(dv[1]);distPill(h?(dv[0]>0?'➡ Dời máy sang phải':'⬅ Dời máy sang trái'):(dv[1]>0?'⬇ Dời máy xuống':'⬆ Dời máy lên'),'warn')}
+ else distPill('✓ Khoảng cách & bố cục đẹp · bấm chụp','ok')}
+setInterval(()=>{try{distCheck()}catch(e){}},350);
 function layout(){const w=$('cWrap'),bw=w.clientWidth-20,bh=w.clientHeight;const k=Math.min(bw/AR[0],bh/AR[1]);const v=$('cView');v.style.width=Math.floor(AR[0]*k)+'px';v.style.height=Math.floor(AR[1]*k)+'px';drawOv()}
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 function err(m){$('cErr').hidden=false;$('cErr').innerHTML='<div>'+m+'<br><br><button class="btn" id="cFb" style="background:#f3e9e4;color:#2a1715">Mở camera của máy</button></div>';$('cFb').onclick=()=>{$('cFile').setAttribute('capture',facing==='user'?'user':'environment');$('cFile').click()}}
@@ -1185,7 +1236,9 @@ $('cPh').onclick=e=>{const p=e.target.closest('button');if(p){setPhase(p.dataset
 $('cMore').onclick=()=>{$('cTools').hidden=!$('cTools').hidden;$('cMore').classList.toggle('on',!$('cTools').hidden);requestAnimationFrame(layout)};
 $('cAr').onclick=()=>{AR=AR[1]===5?[9,16]:AR[1]===16?[1,1]:[4,5];$('cAr').textContent=AR.join(':');layout()};
 $('cTm').onclick=()=>{timer=timer===0?3:timer===3?5:0;$('cTm').textContent='⏱ '+timer+'s';$('cTm').classList.toggle('on',timer>0)};
-$('cGr').onclick=()=>{grid=!grid;$('cGr').classList.toggle('on',grid);drawOv()};
+$('cGr').onclick=()=>{grid=(grid+1)%GRN.length;$('cGr').textContent=GRN[grid];$('cGr').classList.toggle('on',!!grid);drawOv()};
+$('cDs').onclick=()=>{FL.on=!FL.on;try{localStorage.setItem('tnDist',FL.on?'1':'0')}catch(e){}$('cDs').textContent='📏 Báo xa/gần: '+(FL.on?'Bật':'Tắt');$('cDs').classList.toggle('on',FL.on);distCheck()};
+$('cDs').textContent='📏 Báo xa/gần: '+(FL.on?'Bật':'Tắt');$('cDs').classList.toggle('on',FL.on);
 $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTorch()};
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
 $('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
