@@ -1149,7 +1149,7 @@ function distCheck(){const camOn=!$('cam').hidden&&!shot&&stream&&vid.videoWidth
  const gw=Math.max(...ge.map(e=>e.w)),dw=Math.max(...eyes.map(e=>e.w));let dc,gc;
  if(ge.length>1){dc=[(eyes[0].c[0]+eyes[1].c[0])/2,(eyes[0].c[1]+eyes[1].c[1])/2];gc=[(ge[0].c[0]+ge[1].c[0])/2,(ge[0].c[1]+ge[1].c[1])/2]}
  else{dc=(eyes[0].w>eyes[1].w?eyes[0]:eyes[1]).c;gc=ge[0].c}
- FL.hist.push(dw/gw);if(FL.hist.length>3)FL.hist.shift();const ratio=FL.hist.reduce((a,b)=>a+b)/FL.hist.length;
+ window.__FLD={dw,gw,eyes,ge,D,sc,W,H,k}; FL.hist.push(dw/gw);if(FL.hist.length>3)FL.hist.shift();const ratio=FL.hist.reduce((a,b)=>a+b)/FL.hist.length;
  const d=[dc[0]-gc[0],dc[1]-gc[1]],cb=Math.cos(th),sb=Math.sin(th),dv=[d[0]*cb-d[1]*sb,d[0]*sb+d[1]*cb],lim=Math.min(W,H)*.09;
  if(ratio<.8)distPill(ratio<.6?'⬆ Xa quá · đưa máy lại gần':'⬆ Hơi xa · đưa máy gần thêm chút','warn');
  else if(ratio>1.25)distPill(ratio>1.5?'⬇ Gần quá · lùi máy ra':'⬇ Hơi gần · lùi máy ra chút','warn');
