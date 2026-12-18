@@ -330,7 +330,8 @@ function mmLabels(c,sc){if(KIND!=='lash'||mode!=='design'||split||!(LASH.showMM|
  [.1,.3,.5,.7,.9].forEach((t,i)=>{const b=qpt(E.in,cc,E.out,t),tg=qtan(E.in,cc,E.out,t);let nm=[tg[1],-tg[0]];if(nm[1]>0)nm=mul(nm,-1);
   const p=add(b,mul(nm,ew*.06+zInterp(LASH.zones,t)/11*ew*.15));const txt=String(LASH.zones[i]);c.save();c.font=`700 ${11/sc}px "Be Vietnam Pro"`;const w=c.measureText(txt).width;
   c.fillStyle='rgba(90,34,56,.88)';c.beginPath();c.arc(p[0],p[1],Math.max(w/2+4/sc,9/sc),0,7);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,p[0],p[1]+.5/sc);c.restore()})})}
-function overlays(c,sc){if(KIND==='lash'&&mode!=='measure'){const m=c.getTransform(),cw=c.canvas.width,ch=c.canvas.height;if(!LY||LY.width!==cw||LY.height!==ch){LY=document.createElement('canvas');LY.width=cw;LY.height=ch}
+function overlays(c,sc){overlays0(c,sc);if(mode!=='measure')tnLayer(c)}
+function overlays0(c,sc){if(KIND==='lash'&&mode!=='measure'){const m=c.getTransform(),cw=c.canvas.width,ch=c.canvas.height;if(!LY||LY.width!==cw||LY.height!==ch){LY=document.createElement('canvas');LY.width=cw;LY.height=ch}
   const lc=LY.getContext('2d');lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,cw,ch);lc.setTransform(m);
   if(!(LASH.stamp!=null&&STAMPS[LASH.stamp]&&glLashes(lc,m,cw,ch)))SIDES.forEach(s=>renderLashes(lc,s));
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.93;c.drawImage(LY,0,0);c.restore()}
@@ -453,10 +454,11 @@ function setP(k,v){const a=k.split('.');
  const E=L[a[0]];const d=sub(v,E[a[1]]);E[a[1]]=v;
  if(a[1]==='in'||a[1]==='out'){E.lid=add(E.lid,mul(d,.5))}}
 cv.addEventListener('pointerdown',e=>{if(!img)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptrs.size===2){curStroke=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],v:{...view}};drag=null;return}
+ if(ptrs.size===2){curStroke=null;curTN=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],v:{...view}};drag=null;return}
  const r=cv.getBoundingClientRect();
  if(split){const x=e.clientX-r.left;if(Math.abs(x-splitX*cv.clientWidth)<40){drag={k:'split'};return}}
  const p=toImg(e);
+ if(mode==='design'&&TB.on&&KIND==='brow'&&!split){curTN={kind:TB.kind,color:TB.color,size:TB.size/view.s,op:TB.op,mir:TB.mir,mx:L&&L.glab?L.glab[0]:IW/2,seed:(Math.random()*1e9)|0,pts:[p]};drag={k:'tn'};redraw();return}
  if(mode==='design'&&BR.on&&!split){if(BR.pick){BR.color=pickColor(p);BR.pick=false;BR.erase=false;panel();toast('Đã lấy màu da');return}
   curStroke={pts:[p],color:BR.color,size:BR.size/view.s,op:BR.op,erase:BR.erase};drag={k:'brush'};redraw();return}
  let best=null,bd=22/view.s;
@@ -471,9 +473,10 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(
  if(drag.k==='split'){splitX=Math.min(.98,Math.max(.02,(e.clientX-r.left)/cv.clientWidth));redraw();return}
  if(drag.k==='pan'){view.x=drag.v.x+e.clientX-drag.x;view.y=drag.v.y+e.clientY-drag.y;redraw();return}
  if(drag.k==='g'){gDrag(drag.g,toImg(e));redraw();return}
+ if(drag.k==='tn'&&curTN){curTN.pts.push(toImg(e));redraw();return}
  if(drag.k==='brush'&&curStroke){curStroke.pts.push(toImg(e));if(curStroke.erase&&PL){const c=PL.getContext('2d');const st={...curStroke,pts:curStroke.pts.slice(-2)};paintStroke(c,st)}redraw();return}
  setP(drag.k,add(toImg(e),drag.off));if(mode==='measure')measPanel();redraw()});
-const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(curStroke&&e.type==='pointerup'){strokes.push(curStroke);curStroke=null;rebuildPL()}else if(curStroke){curStroke=null}if(!ptrs.size){drag=null;redraw()}};
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(curTN){if(e.type==='pointerup'){tnStrokes.push(curTN);rebuildTL()}curTN=null}if(curStroke&&e.type==='pointerup'){strokes.push(curStroke);curStroke=null;rebuildPL()}else if(curStroke){curStroke=null}if(!ptrs.size){drag=null;redraw()}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
 
@@ -481,13 +484,13 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 $('bPick').onclick=$('bNew').onclick=()=>$('file').click();
 function useImage(im){const w0=im.videoWidth||im.width,h0=im.videoHeight||im.height;
  const max=2200,k=Math.min(1,max/Math.max(w0,h0));IW=Math.round(w0*k);IH=Math.round(h0*k);
- const oc=document.createElement('canvas');oc.width=IW;oc.height=IH;oc.getContext('2d').drawImage(im,0,0,IW,IH);img=oc;ORIG=oc;fineAng=0;strokes=[];PL=null;
+ const oc=document.createElement('canvas');oc.width=IW;oc.height=IH;oc.getContext('2d').drawImage(im,0,0,IW,IH);img=oc;ORIG=oc;fineAng=0;strokes=[];PL=null;tnStrokes=[];TL=null;
  defaults();$('empty').hidden=true;$('zoomB').hidden=false;fit();setMode('measure')}
 window.useImage=useImage;
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{useImage(im);URL.revokeObjectURL(u)};im.src=u;e.target.value=''};
 
 // ---------- nút trên cùng
-$('bRot').onclick=()=>{if(!img)return;const oc=document.createElement('canvas');oc.width=IH;oc.height=IW;const c=oc.getContext('2d');c.translate(IH,0);c.rotate(Math.PI/2);c.drawImage(ORIG,0,0);img=oc;ORIG=oc;fineAng=0;strokes=[];PL=null;[IW,IH]=[IH,IW];defaults();fit();setMode('measure')};
+$('bRot').onclick=()=>{if(!img)return;const oc=document.createElement('canvas');oc.width=IH;oc.height=IW;const c=oc.getContext('2d');c.translate(IH,0);c.rotate(Math.PI/2);c.drawImage(ORIG,0,0);img=oc;ORIG=oc;fineAng=0;strokes=[];PL=null;tnStrokes=[];TL=null;[IW,IH]=[IH,IW];defaults();fit();setMode('measure')};
 $('bSplit').onclick=()=>{split=!split;$('bSplit').classList.toggle('on',split);redraw()};
 function ptsBtn(){const v=mode==='measure'?showPts:editPts;$('bPts').textContent=v?'Ẩn điểm':'Hiện điểm'}
 function hitDesign(p){if(EYEK){return SIDES.some(s=>{const E=L[s],cc=ctrlThrough(E.in,E.lid,E.out),ew=dist(E.in,E.out);for(let t=0;t<=1;t+=.05){const u=qpt(E.in,cc,E.out,t);if(dist(p,u)<ew*.35&&p[1]<u[1]+ew*.1)return true}return false})}
@@ -509,7 +512,7 @@ const TPL_LINER=[['Eyeliner sắc nét',{style:'sharp',thick:1,wing:1,angle:18,o
 const TPL=KIND==='lash'?TPL_LASH:KIND==='liner'?TPL_LINER:TPL_BROW;let tplOn=-1;
 window.PRO=window.PRO||false;
 const FREE={tech:['classic','hybrid','v3','v5'],map:['natural'],curl:['C'],lcol:['#141010'],shape:['soft'],style:['ombre','hybrid','hair'],bcol:['#5b4236'],
- lstyle:['sharp','shade'],ncol:['#141010'],msub:['lines']};
+ lstyle:['sharp','shade'],ncol:['#141010'],msub:['lines'],tnb:['hair','phun','dash'],tnc:['#5b4236']};
 const locked=(fn,v)=>!window.PRO&&FREE[fn]&&!FREE[fn].includes(v);
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';document.body.appendChild(d)}d.textContent=t;d.classList.add('on');clearTimeout(window._tt);window._tt=setTimeout(()=>d.classList.remove('on'),2600)}
 const PROMSG='🔒 Bản đầy đủ mới dùng được. Liên hệ Tiffany để mở.';
@@ -546,6 +549,38 @@ function bindDrag(el,i){let st=null,gh=null;
 const chips=(arr,cur,fn)=>`<div class="chips">${arr.map(([v,t])=>`<button data-v="${v}" class="${v===cur?'on':''}${locked(fn,v)?' lk':''}" data-fn="${fn}">${locked(fn,v)?'🔒 ':''}${t}</button>`).join('')}</div>`;
 const sws=(arr,cur,fn)=>`<div class="row">${arr.map(([v,t])=>`<button class="sw ${v===cur?'on':''}${locked(fn,v)?' lk':''}" title="${t}${locked(fn,v)?' (nâng cao)':''}" style="background:${v}" data-v="${v}" data-fn="${fn}"></button>`).join('')}</div>`;
 const rgI=(lbl,id,min,max,step,v,fmt,lk)=>`<div class="rng${lk?' lkr':''}">${lk?'🔒 ':''}${lbl}<input type="range" ${lk?'disabled':''} id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><b id="${id}V">${fmt(v)}</b></div>`;
+// ---------- Cọ vẽ TN- (chân mày)
+const TNB=[['hair','TN-Sợi Tự Nhiên'],['grain','TN-Sợi Hạt'],['phun','TN-Hiệu Ứng Phun'],['khoi','TN-Tạo Khối'],['pen','TN-Bút Nét Liền'],['pencil','TN-Bút Chì Phác Thảo'],['dash','TN-Nét Đứt'],['dot','TN-Khung Chấm']];
+const TB={on:false,kind:'hair',color:'#5b4236',size:5,op:.85,mir:false};let tnStrokes=[],curTN=null,TL=null;
+function tnSmooth(p){if(p.length<3)return p;const o=[p[0]];for(let i=1;i<p.length-1;i++)o.push([(p[i-1][0]+2*p[i][0]+p[i+1][0])/4,(p[i-1][1]+2*p[i][1]+p[i+1][1])/4]);o.push(p[p.length-1]);return o}
+function tnResample(p,step){if(p.length<2)return p.slice();const o=[p[0]];let acc=0;for(let i=1;i<p.length;i++){let a=p[i-1],b=p[i],d=dist(a,b);while(acc+d>=step){const t=(step-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=dist(a,b);acc=0}acc+=d}if(dist(o[o.length-1],p[p.length-1])>step*.3)o.push(p[p.length-1]);return o}
+function tnPaint(c,st,pts){const s=st.size,r=rng(st.seed),P=tnResample(tnSmooth(pts),Math.max(.5,s*.25)),n=P.length;c.save();c.fillStyle=c.strokeStyle=st.color;c.lineCap=c.lineJoin='round';
+ const nrm=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l]};
+ const taper=(wf)=>{if(n<2){c.beginPath();c.arc(P[0][0],P[0][1],s*.3,0,7);c.fill();return}const Lp=[],Rp=[];for(let i=0;i<n;i++){const t=i/(n-1),w=s*.5*wf(t),q=nrm(i);Lp.push([P[i][0]+q[0]*w,P[i][1]+q[1]*w]);Rp.push([P[i][0]-q[0]*w,P[i][1]-q[1]*w])}
+  c.beginPath();Lp.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));Rp.reverse().forEach(q=>c.lineTo(q[0],q[1]));c.closePath();c.fill()};
+ const k=st.kind;
+ if(k==='hair'){c.globalAlpha=st.op;taper(t=>Math.pow(Math.sin(Math.PI*Math.min(1,t*1.15+.02)),.7)*(1-t*.35))}
+ else if(k==='grain'){for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5,w=s*.5*Math.pow(Math.sin(Math.PI*t),.6),q=nrm(i);for(let j=0;j<3;j++){const o=(r()*2-1)*w,rr=Math.max(.25,s*(.08+r()*.1));c.globalAlpha=st.op*(.35+r()*.5);c.beginPath();c.arc(P[i][0]+q[0]*o,P[i][1]+q[1]*o,rr,0,7);c.fill()}}}
+ else if(k==='phun'){const R=s*1.6;P.forEach(p=>{for(let j=0;j<10;j++){const a=r()*6.283,d=R*Math.sqrt(-2*Math.log(r()+1e-6))*.38;c.globalAlpha=st.op*.22*(.4+r()*.6);c.beginPath();c.arc(p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,Math.max(.25,s*(.04+r()*.07)),0,7);c.fill()}})}
+ else if(k==='khoi'){c.globalAlpha=st.op*.35;c.filter=`blur(${Math.max(1,s*.6)}px)`;c.lineWidth=s*2.2;c.beginPath();P.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));if(n<2)c.lineTo(P[0][0]+.1,P[0][1]);c.stroke();c.filter='none'}
+ else if(k==='pen'){c.globalAlpha=st.op;c.lineWidth=Math.max(.4,s*.35);c.beginPath();P.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));if(n<2)c.lineTo(P[0][0]+.1,P[0][1]);c.stroke()}
+ else if(k==='pencil'){c.lineWidth=Math.max(.3,s*.14);for(let j=0;j<3;j++){c.globalAlpha=st.op*.4;c.beginPath();P.forEach((q,i)=>{const x=q[0]+(r()-.5)*s*.25,y=q[1]+(r()-.5)*s*.25;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}}
+ else if(k==='dash'){c.globalAlpha=st.op;c.lineWidth=Math.max(.4,s*.3);c.setLineDash([s*1.6,s*1.1]);c.beginPath();P.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()}
+ else if(k==='dot'){c.globalAlpha=st.op;tnResample(P,s*1.8).forEach(q=>{c.beginPath();c.arc(q[0],q[1],Math.max(.4,s*.28),0,7);c.fill()})}
+ c.restore()}
+function tnDraw(c,st){tnPaint(c,st,st.pts);if(st.mir)tnPaint(c,st,st.pts.map(p=>[2*st.mx-p[0],p[1]]))}
+function rebuildTL(){if(!img||!tnStrokes.length){TL=null;return}TL=document.createElement('canvas');TL.width=IW;TL.height=IH;const c=TL.getContext('2d');tnStrokes.forEach(st=>tnDraw(c,st))}
+function tnLayer(c){if(KIND!=='brow')return;if(TL)c.drawImage(TL,0,0);if(curTN)tnDraw(c,curTN)}
+function tnSec(){const lk=!window.PRO;return `<div class="sec"><h4>✏️ Cọ vẽ TN-</h4>
+ <p class="note" style="margin:0 0 8px">Vẽ tay trên ảnh: sợi hairstroke, phun, nét đứt, khung chấm… Dùng 2 ngón để di chuyển, phóng to ảnh.</p>
+ <div class="row" style="margin-bottom:8px"><button class="btn ${TB.on?'':'ghost'}" id="tOn">${TB.on?'Đang vẽ · Tắt':'Bật cọ vẽ'}</button></div>
+ ${chips(TNB,TB.kind,'tnb')}<div style="margin-top:8px">${sws(BCOL,TB.color,'tnc')}</div>
+ ${rgI('Cỡ cọ','rTS',1,40,.5,TB.size,v=>v+'px')}${rgI('Độ đậm','rTO',.1,1,.05,TB.op,v=>Math.round(v*100)+'%')}
+ <label class="ck"><input type="checkbox" id="tMir" ${TB.mir?'checked':''}> Vẽ đối xứng 2 bên (theo giữa 2 mày)</label>
+ <div class="row"><button class="btn ghost" id="tUndo">Hoàn tác</button><button class="btn ghost" id="tClr">Xóa nét vẽ</button></div></div>`}
+function bindTN(){if(!$('tOn'))return;$('tOn').onclick=()=>{TB.on=!TB.on;if(TB.on){BR.on=false;editPts=false;ptsBtn()}panel();redraw()};
+ $('rTS').oninput=e=>{TB.size=+e.target.value;$('rTSV').textContent=TB.size+'px'};$('rTO').oninput=e=>{TB.op=+e.target.value;$('rTOV').textContent=Math.round(TB.op*100)+'%'};
+ $('tMir').onchange=e=>TB.mir=e.target.checked;$('tUndo').onclick=()=>{tnStrokes.pop();rebuildTL();redraw()};$('tClr').onclick=()=>{tnStrokes=[];TL=null;redraw()}}
 function brushSec(){const lk=!window.PRO;return `<div class="sec"><h4>${lk?'🔒 ':''}Cọ che & khử màu cũ</h4>
  <p class="note" style="margin:0 0 8px">Mày cũ trổ <b>xanh/xám</b>: dùng màu cam, vàng cam. Trổ <b>đỏ/hồng</b>: dùng olive, xanh rêu. Muốn che phần mày thừa: bấm "Lấy màu da" rồi chạm vào da khách.</p>
  <div class="row" style="margin-bottom:8px"><button class="btn ${BR.on?'':'ghost'}" id="bBr">${BR.on?'Đang bật cọ · Tắt':'Bật cọ'}</button><button class="btn ghost" id="bSkin">${BR.pick?'Chạm vào da…':'Lấy màu da'}</button></div>
@@ -554,7 +589,7 @@ function brushSec(){const lk=!window.PRO;return `<div class="sec"><h4>${lk?'🔒
  ${rgI('Cỡ cọ','rBS',4,90,1,BR.size,v=>v+'px')}${rgI('Độ phủ','rBO',.1,1,.05,BR.op,v=>Math.round(v*100)+'%')}
  <div class="row"><button class="btn ghost" id="bUndo">Hoàn tác</button><button class="btn ghost" id="bClr">Xóa hết cọ</button></div></div>`}
 function bindBrush(){if(!$('bBr'))return;const gate=()=>{if(!window.PRO){toast(PROMSG);return false}return true};
- $('bBr').onclick=()=>{if(!gate())return;BR.on=!BR.on;if(BR.on){editPts=false;ptsBtn()}panel();redraw()};
+ $('bBr').onclick=()=>{if(!gate())return;BR.on=!BR.on;if(BR.on)TB.on=false;if(BR.on){editPts=false;ptsBtn()}panel();redraw()};
  $('bSkin').onclick=()=>{if(!gate())return;BR.on=true;BR.pick=true;panel()};
  $('bEr').onclick=()=>{if(!gate())return;BR.on=true;BR.erase=!BR.erase;panel()};
  document.querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{if(!gate())return;BR.on=true;BR.erase=false;if(b.dataset.br!=='skin')BR.color=b.dataset.br;panel()});
@@ -576,7 +611,7 @@ function open3D(){if(!img)return;const [a,b]=finalCanvases();a.getContext('2d').
  $('v3x').onclick=()=>{v.hidden=true};$('v3dl').onclick=()=>{const o=document.createElement('canvas');o.width=IW;o.height=IH;const c=o.getContext('2d');c.drawImage(a,0,0);o.toBlob(bl=>{saveFile(bl,'ket-qua-thiet-ke.jpg')},'image/jpeg',.92)}}
 function setMode(m){mode=m;editPts=false;setTimeout(ptsBtn);$('tabs').innerHTML=[['measure','1 · Đo tỉ lệ'],['design',KIND==='lash'?'2 · Thiết kế mi':KIND==='liner'?'2 · Thiết kế eyeliner':'2 · Thiết kế chân mày'],['v3d','3 · Kết quả 3D']].map(([k,t])=>`<button data-m="${k}" class="${k===mode?'on':''}">${t}</button>`).join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!img)return;if(b.dataset.m==='v3d'){if(mode==='measure')setMode('design');open3D();return}setMode(b.dataset.m)});
- if(m!=='design')BR.on=false;
+ if(m!=='design'){BR.on=false;TB.on=false}
  const h=$('hint');clearTimeout(window._ht);if(!img){h.hidden=true}else{h.hidden=false;window._ht=setTimeout(()=>h.hidden=true,6000);h.textContent=mode==='measure'?(msub==='lines'?'Xoay trục đỏ cho thẳng mặt, rồi kéo các đường trắng vào đầu mày, đỉnh, đuôi, khóe mắt…':'Kéo từng chấm vào đúng vị trí trên mặt khách. Hai ngón tay để phóng to.'):EYEK?'Chọn mẫu bên cạnh. Muốn chỉnh vị trí thì bấm vào '+(KIND==='liner'?'viền mắt':'mi')+' để hiện chấm, bấm ra ngoài để ẩn.':'Chọn mẫu bên cạnh. Muốn chỉnh dáng thì bấm vào chân mày để hiện chấm, bấm ra ngoài để ẩn.'}
  panel();redraw()}
 let DOT=5;try{DOT=+localStorage.getItem('tnDot')||5}catch(e){}
@@ -648,12 +683,12 @@ function panel(){const p=$('panel');
  <div class="sec"><h4>3 · Màu mực</h4>${sws(BCOL,BROW.color,'bcol')}</div>
  <div class="sec"><h4>4 · Độ đậm & độ dày</h4>${rgI('Độ đậm','rOp',.2,1,.05,BROW.op,v=>Math.round(v*100)+'%')}${rgI('Độ dày','rBT',.6,1.5,.05,BROW.thick,v=>Math.round(v*100)+'%')}
  <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label>
- <label class="ck"><input type="checkbox" id="cSync" ${BROW.sync?'checked':''}> Kéo một bên, bên kia đối xứng theo</label></div>`+brushSec();
+ <label class="ck"><input type="checkbox" id="cSync" ${BROW.sync?'checked':''}> Kéo một bên, bên kia đối xứng theo</label></div>`+tnSec()+brushSec();
   $('bAuto').onclick=()=>{brows=null;redraw()};$('cSync').onchange=e=>BROW.sync=e.target.checked}
  if($('cG'))$('cG').onchange=e=>{G.show=e.target.checked;redraw()};
- bindBrush();
+ bindBrush();bindTN();
  p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,f=b.dataset.fn;if(locked(f,v)){toast(PROMSG);return}
-  ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;LASH.stamp=null},map:()=>{LASH.map=v;LASH.stamp=null},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
+  ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;LASH.stamp=null},map:()=>{LASH.map=v;LASH.stamp=null},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},tnb:()=>{TB.kind=v;TB.on=true;BR.on=false;editPts=false;ptsBtn()},tnc:()=>{TB.color=v;TB.on=true;BR.on=false},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
  const bind=(id,fn,fmt)=>{const i=$(id);if(i)i.oninput=()=>{fn(+i.value);$(id+'V').textContent=fmt(+i.value);redraw()}};
  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{MMT=Date.now()+2500;clearTimeout(window._mmt);window._mmt=setTimeout(redraw,2600);const d=+b.dataset.d,cl=v=>Math.max(5,Math.min(18,Math.round(v+d)));if(b.dataset.z==='all')LASH.zones=LASH.zones.map(cl);else LASH.zones[+b.dataset.z]=cl(LASH.zones[+b.dataset.z]);panel();redraw()});
  if($('cMM'))$('cMM').onchange=e=>{LASH.showMM=e.target.checked;redraw()};bind('rDens',v=>LASH.dens=v,v=>Math.round(v*100)+'%');bind('rThk',v=>LASH.thick=v,v=>Math.round(v*100)+'%');
