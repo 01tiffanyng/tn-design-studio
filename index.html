@@ -140,8 +140,8 @@ const STAMPS=[{"n":"Natural Classic","w":1382,"h":528,"in":[51.173660855623545,5
 STAMPS.forEach(t=>{t.img=new Image();t.img.src=t.src;t.ok=new Promise(r=>t.img.onload=r);t.cache={}});
 const ZDEF=[[8,9,10,11,11],[8,10,11,11,10],[8,10,12,11,10],[10,11,11,10,9],[9,10,11,12,12]];
 const ZN=['Khóe trong','2','Giữa','4','Đuôi'];
-const zInterp=(z,t)=>{const x=Math.max(0,Math.min(1,t))*4,i=Math.min(3,Math.floor(x)),u=x-i;return z[i]*(1-u)+z[i+1]*u};
-const LASH={zones:[8,9,10,11,11],showMM:true,stamp:0,tech:'classic',map:'natural',curl:'C',len:11,dens:1,thick:1,color:'#141010',lower:false};
+const zInterp=(z,t)=>{const x=(Math.max(.1,Math.min(.9,t))-.1)/.2,i=Math.min(3,Math.floor(x)),u=x-i;return z[i]*(1-u)+z[i+1]*u};
+let MMT=0;const LASH={zones:[8,9,10,11,11],showMM:false,stamp:0,tech:'classic',map:'natural',curl:'C',len:11,dens:1,thick:1,color:'#141010',lower:false};
 const TECH=[['classic','Classic'],['hybrid','Hybrid'],['v3','Volume'],['v5','Mega volume'],];
 const MAPS=[['natural','Tự nhiên'],['doll','Doll eye'],['cat','Cat eye'],['squirrel','Squirrel'],['open','Open eye']];
 const CURLS=['C','CC','D','L','M'];
@@ -260,7 +260,7 @@ function renderLashes(c,side){if(LASH.stamp!=null&&STAMPS[LASH.stamp]){renderSta
  const lashAt=(t,lm,wm,spread)=>{const b=qpt(p0,cc,p2,t),tg=qtan(p0,cc,p2,t);let nm=[tg[1],-tg[0]];if(nm[1]>0)nm=mul(nm,-1);
   const fan=((t-.4)*62-6)*Math.PI/180*outerSign;let d=rot(nm,fan+spread+(r()-.5)*.07);
   const curlSign=outerSign*.55;
-  const Lpx=zInterp(LASH.zones,t)*px*.62*lm*(1+(r()-.5)*.14)*(t<.06?.5+t*8:1)*(t>.97?.7:1);
+  const Lpx=zInterp(LASH.zones,t)*px*.62*lm*(1+(r()-.5)*.05)*(t<.04?.7+t*7.5:1);
   return drawLash(c,b,d,Lpx,baseW*wm,LASH.color,curlSign)};
  c.strokeStyle=LASH.color;c.lineCap='round';c.lineWidth=baseW*1.8;c.beginPath();for(let k=0;k<=30;k++){const q=qpt(p0,cc,p2,.03+.94*k/30);k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])}c.stroke();
  const N=Math.round(dens);
@@ -326,7 +326,7 @@ function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&2
 
 // ---------- vẽ
 let LY=null;
-function mmLabels(c,sc){if(KIND!=='lash'||mode!=='design'||!LASH.showMM||split)return;SIDES.forEach(sd=>{const E=L[sd],cc=ctrlThrough(E.in,E.lid,E.out),ew=dist(E.in,E.out);
+function mmLabels(c,sc){if(KIND!=='lash'||mode!=='design'||split||!(LASH.showMM||editPts||Date.now()<MMT))return;SIDES.forEach(sd=>{const E=L[sd],cc=ctrlThrough(E.in,E.lid,E.out),ew=dist(E.in,E.out);
  [.1,.3,.5,.7,.9].forEach((t,i)=>{const b=qpt(E.in,cc,E.out,t),tg=qtan(E.in,cc,E.out,t);let nm=[tg[1],-tg[0]];if(nm[1]>0)nm=mul(nm,-1);
   const p=add(b,mul(nm,ew*.06+zInterp(LASH.zones,t)/11*ew*.15));const txt=String(LASH.zones[i]);c.save();c.font=`700 ${11/sc}px "Be Vietnam Pro"`;const w=c.measureText(txt).width;
   c.fillStyle='rgba(90,34,56,.88)';c.beginPath();c.arc(p[0],p[1],Math.max(w/2+4/sc,9/sc),0,7);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,p[0],p[1]+.5/sc);c.restore()})})}
@@ -636,7 +636,7 @@ function panel(){const p=$('panel');
  <div class="sec"><h4>2 · Mapping</h4>${chips(MAPS,LASH.map,'map')}</div>
  <div class="sec"><h4>3 · Độ cong</h4>${chips(CURLS.map(c=>[c,c]),LASH.curl,'curl')}</div>
  <div class="sec"><h4>4 · Màu</h4>${sws(LCOL,LASH.color,'lcol')}</div>
- <div class="sec"><h4>5 · Chiều dài mi (mm) & độ dày</h4><div class="zones">${LASH.zones.map((v,i)=>`<div class="zr"><span>${ZN[i]}</span><button data-z="${i}" data-d="-1">−</button><b>${v} mm</b><button data-z="${i}" data-d="1">+</button></div>`).join('')}<div class="zr"><span>Tất cả</span><button data-z="all" data-d="-1">−</button><b></b><button data-z="all" data-d="1">+</button></div></div><label class="ck"><input type="checkbox" id="cMM" ${LASH.showMM?'checked':''}> Hiện số mm trên ảnh</label>${rgI('Độ dày','rDens',.6,1.5,.05,LASH.dens,v=>Math.round(v*100)+'%',!window.PRO)}${rgI('Sợi to','rThk',.6,1.6,.05,LASH.thick,v=>Math.round(v*100)+'%',!window.PRO)}</div>
+ <div class="sec"><h4>5 · Chiều dài mi (mm) & độ dày</h4><div class="zones">${LASH.zones.map((v,i)=>`<div class="zr"><span>${ZN[i]}</span><button data-z="${i}" data-d="-1">−</button><b>${v} mm</b><button data-z="${i}" data-d="1">+</button></div>`).join('')}<div class="zr"><span>Tất cả</span><button data-z="all" data-d="-1">−</button><b></b><button data-z="all" data-d="1">+</button></div></div><label class="ck"><input type="checkbox" id="cMM" ${LASH.showMM?'checked':''}> Luôn hiện số mm (mặc định chỉ hiện khi đang chỉnh)</label>${rgI('Độ dày','rDens',.6,1.5,.05,LASH.dens,v=>Math.round(v*100)+'%',!window.PRO)}${rgI('Sợi to','rThk',.6,1.6,.05,LASH.thick,v=>Math.round(v*100)+'%',!window.PRO)}</div>
  <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label>
  <p class="note">Độ dài tính theo bề ngang mắt ≈ 30mm, nên chỉ để tham khảo khi tư vấn.</p>`}
  else if(KIND==='liner'){p.innerHTML=`<div class="sec"><h4>1 · Kiểu</h4>${chips(LSTY,LINER.style,'lstyle')}</div>
@@ -655,7 +655,7 @@ function panel(){const p=$('panel');
  p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,f=b.dataset.fn;if(locked(f,v)){toast(PROMSG);return}
   ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;LASH.stamp=null},map:()=>{LASH.map=v;LASH.stamp=null},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
  const bind=(id,fn,fmt)=>{const i=$(id);if(i)i.oninput=()=>{fn(+i.value);$(id+'V').textContent=fmt(+i.value);redraw()}};
- document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,cl=v=>Math.max(5,Math.min(18,Math.round(v+d)));if(b.dataset.z==='all')LASH.zones=LASH.zones.map(cl);else LASH.zones[+b.dataset.z]=cl(LASH.zones[+b.dataset.z]);panel();redraw()});
+ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{MMT=Date.now()+2500;clearTimeout(window._mmt);window._mmt=setTimeout(redraw,2600);const d=+b.dataset.d,cl=v=>Math.max(5,Math.min(18,Math.round(v+d)));if(b.dataset.z==='all')LASH.zones=LASH.zones.map(cl);else LASH.zones[+b.dataset.z]=cl(LASH.zones[+b.dataset.z]);panel();redraw()});
  if($('cMM'))$('cMM').onchange=e=>{LASH.showMM=e.target.checked;redraw()};bind('rDens',v=>LASH.dens=v,v=>Math.round(v*100)+'%');bind('rThk',v=>LASH.thick=v,v=>Math.round(v*100)+'%');
  bind('rLT',v=>LINER.thick=v,v=>Math.round(v*100)+'%');bind('rLW',v=>LINER.wing=v,v=>Math.round(v*100)+'%');bind('rLA',v=>LINER.angle=v,v=>v+'°');bind('rLO',v=>LINER.op=v,v=>Math.round(v*100)+'%');
  bind('rOp',v=>BROW.op=v,v=>Math.round(v*100)+'%');bind('rBT',v=>BROW.thick=v,v=>Math.round(v*100)+'%')}
