@@ -154,7 +154,7 @@ const CORR=[['#e0893a','Cam – khử xanh/xám'],['#e6a94e','Vàng cam – kh�
 let brows=null; // {R:{h,a,t},Lf:{...}}
 const LINER={style:'sharp',color:'#141010',thick:1,wing:1,angle:18,op:.95};
 const LSTY=[['sharp','Eyeliner sắc nét'],['shade','Shading eyeliner']];const NCOL=[['#141010','Đen'],['#4a2c1d','Nâu']];
-let msub='lines';
+let msub=KIND==='brow'?'points':'lines';
 let G=null;
 function gDefaults(){const w=IW,h=IH;G={O:[w*.5,h*.36],th:0,grid:false,gridN:8,thin:false,lock:false,show:false,sel:null,t3on:KIND==='brow',t5on:KIND!=='brow',t5:{y:h*.085,xs:[-w*.32,-w*.19,-w*.065,w*.065,w*.19,w*.32]},
  vp:[],hl:[],arcs:[],t3:{hair:-h*.2,brow:0,nose:h*.2,chin:h*.4}}}
@@ -288,23 +288,33 @@ function renderLiner(c,side){const E=L[side],ew=dist(E.in,E.out),T=ew*.045*LINER
   c.filter=`blur(${Math.max(.6,ew*.008)}px)`;c.fillStyle=hexA(LINER.color,LINER.op*.75);linerPath(c,side,T*.7,LINER.wing*.5);c.fill();c.filter='none'}
  c.restore()}
 // ---------- chân mày
-// ---- trục mặt: theo sơ đồ đã đo (trục đỏ) hoặc theo điểm giữa 2 mày → cằm
-function AX(){if(msub==='lines'&&G)return{o:G.O,th:G.th};const a=L.glab,b=L.chin;return{o:a,th:Math.atan2(-(b[0]-a[0]),b[1]-a[1])}}
+// ---- sơ đồ dựng dáng mày (8 bước): 1 trục giữa · 2 chân đầu mày · 3 độ dày · 4 chiều cao đỉnh · 5 đầu mày · 6 đỉnh · 7 đuôi · 8 nối điểm
+function AX(){if(msub==='lines'&&G)return{o:G.O,th:G.th};const a=L.hair,b=L.nose;return{o:L.glab,th:Math.atan2(-(b[0]-a[0]),b[1]-a[1])}}
 const toA=(p,A)=>rot(sub(p,A.o),-A.th),frA=(q,A)=>add(A.o,rot(q,A.th));
 function philP(){if(!L.phil)L.phil=add(L.nose,mul(sub(L.chin,L.nose),.17));return L.phil}
+function xLine(p1,p2,p3,p4){const d1=sub(p2,p1),d2=sub(p4,p3),den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)<1e-9)return null;const t=((p3[0]-p1[0])*d2[1]-(p3[1]-p1[1])*d2[0])/den;return add(p1,mul(d1,t))}
+function ensureScheme(){const A=AX();let ews=0;
+ SIDES.forEach(s=>{const E=L[s],q=p=>toA(p,A),inn=q(E.in),out=q(E.out),iris=q(E.iris),wing=q(E.wing),ew=dist(inn,out),o=Math.sign(out[0]-inn[0])||1;ews+=ew;
+  if(!E.n5)E.n5=frA([wing[0]*.6,wing[1]],A);
+  if(!E.iO)E.iO=frA([iris[0]+o*ew*.2,iris[1]],A);
+  if(!E.mouth){const n=q(L.nose),c=q(L.chin);E.mouth=frA([wing[0]*1.5,n[1]+(c[1]-n[1])*.42],A)}});
+ const ew=ews/2,iy=(toA(L.R.iris,A)[1]+toA(L.Lf.iris,A)[1])/2,xs=-Math.max(...SIDES.map(s=>Math.abs(toA(L[s].out,A)[0])))-ew*.9;
+ if(!L.l2)L.l2=frA([xs,iy-ew*.32],A);if(!L.l3)L.l3=frA([xs,toA(L.l2,A)[1]-ew*.2],A);if(!L.l4)L.l4=frA([xs,toA(L.l3,A)[1]-ew*.17],A);
+ if(!L.X){const y4=toA(L.l4,A)[1],ax=SIDES.map(s=>{const E=L[s],m=toA(E.mouth,A),i=toA(E.iO,A);return Math.abs(atY(m,i,y4)[0])});L.X=frA([0,y4-.55*(ax[0]+ax[1])/2],A)}}
+function schemeCalc(side,A){ensureScheme();const E=L[side],q=p=>toA(p,A),y2=q(L.l2)[1],y3=q(L.l3)[1],y4=q(L.l4)[1],X=[0,q(L.X)[1]];
+ const x5=q(E.n5)[0],P4=atY(q(E.mouth),q(E.iO),y4),T=xLine(q(E.wing),q(E.out),X,P4)||atY(q(E.wing),q(E.out),y2);
+ return{x5,y2,y3,y4,P4,T,X}}
 const BSH={soft:.13,straight:.05,arch:.2,round:.14};
-// tính đầu / đỉnh / đuôi theo điểm đo, trong hệ trục mặt A
-function browCalc(side,A){const E=L[side],q=p=>toA(p,A),inn=q(E.in),out=q(E.out),iris=q(E.iris),wing=q(E.wing),ew=dist(inn,out),browY=iris[1]-ew*.47;
- const h=[wing[0],browY+ew*.05],a=atY(wing,iris,browY-ew*(BSH[BROW.shape]??.13)),t=atY(wing,out,browY-ew*.04);return{h,a,t,ew}}
+function browCalc(side,A){const s=schemeCalc(side,A),thk=Math.max(2,s.y2-s.y3)/.8,h=[s.x5,(s.y2+s.y3)/2],a=[s.P4[0],s.y4+thk*.41];return{h,a,t:s.T,thk}}
 function browAuto(side){const f=side==='R'?-1:1;
  if(msub==='lines'&&G&&G.arcs[0]){const o=G.arcs[0],P=q=>fromL([q[0]*f,q[1]]);
   const sh={soft:0,straight:.5,arch:-.5,round:-.2}[BROW.shape],h=P(o.a),t=P(o.b);let m=P(o.m);const mid=[(h[0]+t[0])/2+(m[0]-(h[0]+t[0])/2),(h[1]+t[1])/2];m=add(m,mul(sub(mid,m),sh));return{h,a:m,t}}
- const A=AX(),b=browCalc(side,A);let {h,a,t}=b;const ew=b.ew;
- if(msub==='lines'&&G){// theo các đường chị kẻ: dọc 1 = đầu mày, dọc 2 = đỉnh, dọc 3 = đuôi; ngang "Chân mày" = chân mày
+ const A=AX(),b=browCalc(side,A);let {h,a,t}=b;const E=L[side],ew=dist(E.in,E.out);let thk=b.thk;
+ if(msub==='lines'&&G){thk=null;// theo các đường chị kẻ: dọc 1 = đầu mày, dọc 2 = đỉnh, dọc 3 = đuôi; ngang "Chân mày" = chân mày
   const vx=G.vp.map(o=>Math.abs(o.x)).sort((x,y)=>x-y);
   if(vx[0]!=null)h=[vx[0]*f,h[1]];if(vx[1]!=null)a=[vx[1]*f,a[1]];if(vx[2]!=null)t=[vx[2]*f,t[1]];
   if(G.t3on){const base=G.t3.brow-ew*.2*BROW.thick*.5,dy=base-h[1];h=[h[0],h[1]+dy];a=[a[0],a[1]+dy];t=[t[0],t[1]+dy]}}
- return{h:frA(h,A),a:frA(a,A),t:frA(t,A)}}
+ const r={h:frA(h,A),a:frA(a,A),t:frA(t,A),up:rot([0,-1],A.th)};if(thk)r.thk=thk;return r}
 function measSnap(){return JSON.stringify({G,L,msub})}
 function applyMeasure(){if(!G||msub!=='lines'||!G.t5on||!G.t5dirty||KIND==='brow')return;G.t5dirty=false;const A={o:G.O,th:G.th},xs=G.t5.xs.slice().sort((a,b)=>a-b),y=G.t5.y;
  [['R',xs[2],xs[1]],['Lf',xs[3],xs[4]]].forEach(([s,xi,xo])=>{const E=L[s],q=p=>toA(p,A),i0=q(E.in),o0=q(E.out),d0=sub(o0,i0),w0=Math.hypot(d0[0],d0[1])||1,u0=[d0[0]/w0,d0[1]/w0],n0=[-u0[1],u0[0]];
@@ -312,11 +322,11 @@ function applyMeasure(){if(!G||msub!=='lines'||!G.t5on||!G.t5dirty||KIND==='brow
   const i1=[xi,y],o1=[xo,y],d1=sub(o1,i1),w1=Math.hypot(d1[0],d1[1])||1,u1=[d1[0]/w1,d1[1]/w1],n1=[-u1[1],u1[0]];
   const back=r=>frA(add(i1,add(mul(u1,r[0]*w1),mul(n1,r[1]*w1))),A);E.in=frA(i1,A);E.out=frA(o1,A);E.lid=back(rl);E.iris=back(ri)})}
 function ensureBrows(){if(!brows)brows={R:browAuto('R'),Lf:browAuto('Lf')}}
-function browGeom(b,side){const {h,a,t}=b;const E=L[side],thk=dist(E.in,E.out)*.2*BROW.thick;
+function browGeom(b,side){const {h,a,t}=b;const E=L[side],thk=(b.thk||dist(E.in,E.out)*.2)*BROW.thick,up=b.up||[0,-1];
  const round=BROW.shape==='round'?.25:BROW.shape==='arch'?-.15:0;
- const c1=add(mul(add(h,a),.5),[0,-dist(h,a)*(.12+round)]),c2=add(mul(add(a,t),.5),[0,-dist(a,t)*(.06+round*.5)]);
+ const c1=add(mul(add(h,a),.5),mul(up,dist(h,a)*(.12+round))),c2=add(mul(add(a,t),.5),mul(up,dist(a,t)*(.06+round*.5)));
  const pts=[],N=48;for(let i=0;i<=N;i++){const s=i/N;let p,tg;if(s<.58){const u=s/.58;p=qpt(h,c1,a,u);tg=qtan(h,c1,a,u)}else{const u=(s-.58)/.42;p=qpt(a,c2,t,u);tg=qtan(a,c2,t,u)}
-  let nm=[tg[1],-tg[0]];if(nm[1]>0)nm=mul(nm,-1);
+  let nm=[tg[1],-tg[0]];if(nm[0]*up[0]+nm[1]*up[1]<0)nm=mul(nm,-1);
   const w=thk*(s<.08?.75+s*3:s<.58?1-(s-.08)*.35:Math.max(.12,.82-(s-.58)*1.7));
   pts.push({p,tg,nm,w,s})}
  return pts}
@@ -358,13 +368,17 @@ function guides(c,sc){const lw=.8/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px 
  c.beginPath();c.moveTo(L.glab[0],L.hair[1]);c.lineTo(L.chin[0],L.chin[1]);c.stroke();c.setLineDash([]);
  const tot=ys[3]-ys[0];for(let i=0;i<3;i++){const pc=Math.round((ys[i+1]-ys[i])/tot*100);label(c,`${pc}%`,x1+4/sc,(ys[i]+ys[i+1])/2,sc)}
  // đường tỉ lệ chân mày
- {const A=AX(),ph=toA(philP(),A);SIDES.forEach(s=>{const E=L[s],q=p=>toA(p,A),inn=q(E.in),out=q(E.out),iris=q(E.iris),wing=q(E.wing),ew=dist(inn,out),top=iris[1]-ew*1.6;
-  const seg=(a,b,col)=>{const P=frA(a,A),Q=frA(b,A);c.strokeStyle=col;c.beginPath();c.moveTo(P[0],P[1]);c.lineTo(Q[0],Q[1]);c.stroke()};
-  seg(wing,[wing[0],top],'rgba(46,160,110,.9)');
-  seg(wing,atY(wing,iris,top),'rgba(240,170,40,.95)');
-  seg(atY(wing,out,ph[1]),atY(wing,out,top),'rgba(214,60,110,.9)');
-  seg(inn,out,'rgba(255,255,255,.7)')});
-  const P0=frA([-IW*.04,ph[1]],A),P1=frA([IW*.04,ph[1]],A);c.strokeStyle='rgba(214,60,110,.6)';c.setLineDash([3/sc,3/sc]);c.beginPath();c.moveTo(P0[0],P0[1]);c.lineTo(P1[0],P1[1]);c.stroke();c.setLineDash([])}
+ {const A=AX();const seg=(a,b,col,dash)=>{const P=frA(a,A),Q=frA(b,A);c.strokeStyle=col;if(dash)c.setLineDash([4/sc,4/sc]);c.beginPath();c.moveTo(P[0],P[1]);c.lineTo(Q[0],Q[1]);c.stroke();c.setLineDash([])};
+  SIDES.forEach(s=>{const E=L[s];seg(toA(E.in,A),toA(E.out,A),'rgba(255,255,255,.7)')});
+  if(KIND==='brow'){ensureScheme();const H0=toA(L.hair,A)[1],sc0=SIDES.map(s=>schemeCalc(s,A)),{y2,y3,y4,X}=sc0[0],xw=Math.max(...SIDES.map(s=>Math.abs(toA(L[s].out,A)[0])))*1.5;
+   seg([0,H0],[0,toA(L.chin,A)[1]],'rgba(232,52,63,.85)',1);
+   [[y2,'2'],[y3,'3'],[y4,'4']].forEach(([y,n])=>{seg([-xw,y],[xw,y],'rgba(255,255,255,.75)',1);const P=frA([-xw,y],A);label(c,n,P[0]-14/sc,P[1],sc)});
+   SIDES.forEach((s,k)=>{const E=L[s],q=p=>toA(p,A),r=sc0[k],top=y4-(y3-y4)*1.5;
+    seg(q(E.n5),[r.x5,top],'rgba(232,52,63,.9)');
+    seg(q(E.mouth),r.P4,'rgba(232,52,63,.9)');
+    seg(q(E.wing),atY(q(E.wing),q(E.out),Math.min(r.T[1],y4)-(y2-y4)*.4),'rgba(232,52,63,.9)');
+    seg(X,r.T,'rgba(255,255,255,.75)',1);
+    c.lineWidth=lw*1.6;seg([r.x5,y2],[r.x5,y3],'#141010');seg([r.x5,y3],r.P4,'#141010');seg(r.P4,r.T,'#141010');seg([r.x5,y2],r.T,'#141010');c.lineWidth=lw})}}
  c.restore()}
 function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?.5:1)/sc;c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
  const line=(x0,y0,x1,y1,col,sel)=>{c.lineWidth=lw+.8/sc;c.strokeStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
@@ -420,8 +434,8 @@ function label(c,t,x,y,sc){c.save();c.font=`600 ${12/sc}px "Be Vietnam Pro"`;con
  c.fillRect(x-3/sc,y-10/sc,w+6/sc,16/sc);c.fillStyle='#fff';c.fillText(t,x,y+2/sc);c.restore()}
 function handles(){const H=[];
  if(mode==='measure'&&msub==='lines')return H;
- if(mode==='measure'){philP();H.push(['hair',L.hair,'Chân tóc'],['glab',L.glab,'Giữa 2 mày'],['nose',L.nose,'Chân mũi'],['phil',L.phil,'Giữa nhân trung'],['chin',L.chin,'Cằm']);
-  SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,'Khóe trong'],[s+'.out',E.out,'Đuôi mắt'],[s+'.iris',E.iris,'Tâm tròng đen'],[s+'.wing',E.wing,'Cánh mũi'])})}
+ if(mode==='measure'){H.push(['hair',L.hair,'Chân tóc'],['glab',L.glab,'Giữa 2 mày'],['nose',L.nose,'Chân mũi'],['chin',L.chin,'Cằm']);if(KIND==='brow'){ensureScheme();H.push(['l2',L.l2,'2 · Chân đầu mày'],['l3',L.l3,'3 · Độ dày đầu mày'],['l4',L.l4,'4 · Cao đỉnh mày'],['X',L.X,'Điểm giao'])}
+  SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,'Khóe trong'],[s+'.out',E.out,'Đuôi mắt'],[s+'.iris',E.iris,'Tâm tròng đen'],[s+'.wing',E.wing,'7 · Cánh mũi']);if(KIND==='brow')H.push([s+'.n5',E.n5,'5 · Mép trong lỗ mũi'],[s+'.iO',E.iO,'Mép ngoài tròng đen'],[s+'.mouth',E.mouth,'6 · Khóe miệng'])})}
  else if(EYEK)SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,''],[s+'.out',E.out,''],[s+'.lid',E.lid,''])});
  else{ensureBrows();SIDES.forEach(s=>{const b=brows[s];H.push(['b.'+s+'.h',b.h,'Đầu'],['b.'+s+'.a',b.a,'Đỉnh'],['b.'+s+'.t',b.t,'Đuôi'])})}
  return H}
