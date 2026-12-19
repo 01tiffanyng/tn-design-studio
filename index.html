@@ -288,15 +288,29 @@ function renderLiner(c,side){const E=L[side],ew=dist(E.in,E.out),T=ew*.045*LINER
   c.filter=`blur(${Math.max(.6,ew*.008)}px)`;c.fillStyle=hexA(LINER.color,LINER.op*.75);linerPath(c,side,T*.7,LINER.wing*.5);c.fill();c.filter='none'}
  c.restore()}
 // ---------- chân mày
-function browAuto(side){if(msub==='lines'&&G&&G.arcs[0]){const o=G.arcs[0],f=side==='R'?-1:1,P=q=>fromL([q[0]*f,q[1]]);
- const sh={soft:0,straight:.5,arch:-.5,round:-.2}[BROW.shape],h=P(o.a),t=P(o.b);let m=P(o.m);const mid=[(h[0]+t[0])/2+(m[0]-(h[0]+t[0])/2),(h[1]+t[1])/2];m=add(m,mul(sub(mid,m),sh));return{h,a:m,t}}
-const E=L[side],ew=dist(E.in,E.out);const browY=E.iris[1]-ew*.47;
- const h=[E.wing[0],browY+ew*.05];
- let aY=browY-ew*({soft:.13,straight:.05,arch:.2,round:.14}[BROW.shape]);
- const outerIris=[E.iris[0]+(E.out[0]-E.in[0])*.12,E.iris[1]];
- let a=[h[0]+(0)*0,aY];let t=atY(E.wing,E.out,browY-ew*.04);
- const o=Math.sign(E.out[0]-E.in[0]),lim=E.out[0]+o*ew*.22;if((t[0]-lim)*o>0)t=[lim,t[1]];
- a=[h[0]+(t[0]-h[0])*.64,aY];return{h,a,t}}
+// ---- trục mặt: theo sơ đồ đã đo (trục đỏ) hoặc theo điểm giữa 2 mày → cằm
+function AX(){if(msub==='lines'&&G)return{o:G.O,th:G.th};const a=L.glab,b=L.chin;return{o:a,th:Math.atan2(-(b[0]-a[0]),b[1]-a[1])}}
+const toA=(p,A)=>rot(sub(p,A.o),-A.th),frA=(q,A)=>add(A.o,rot(q,A.th));
+function philP(){if(!L.phil)L.phil=add(L.nose,mul(sub(L.chin,L.nose),.17));return L.phil}
+const BSH={soft:.13,straight:.05,arch:.2,round:.14};
+// tính đầu / đỉnh / đuôi theo điểm đo, trong hệ trục mặt A
+function browCalc(side,A){const E=L[side],q=p=>toA(p,A),inn=q(E.in),out=q(E.out),iris=q(E.iris),wing=q(E.wing),ew=dist(inn,out),browY=iris[1]-ew*.47;
+ const h=[wing[0],browY+ew*.05],a=atY(wing,iris,browY-ew*(BSH[BROW.shape]??.13)),t=atY(wing,out,browY-ew*.04);return{h,a,t,ew}}
+function browAuto(side){const f=side==='R'?-1:1;
+ if(msub==='lines'&&G&&G.arcs[0]){const o=G.arcs[0],P=q=>fromL([q[0]*f,q[1]]);
+  const sh={soft:0,straight:.5,arch:-.5,round:-.2}[BROW.shape],h=P(o.a),t=P(o.b);let m=P(o.m);const mid=[(h[0]+t[0])/2+(m[0]-(h[0]+t[0])/2),(h[1]+t[1])/2];m=add(m,mul(sub(mid,m),sh));return{h,a:m,t}}
+ const A=AX(),b=browCalc(side,A);let {h,a,t}=b;const ew=b.ew;
+ if(msub==='lines'&&G){// theo các đường chị kẻ: dọc 1 = đầu mày, dọc 2 = đỉnh, dọc 3 = đuôi; ngang "Chân mày" = chân mày
+  const vx=G.vp.map(o=>Math.abs(o.x)).sort((x,y)=>x-y);
+  if(vx[0]!=null)h=[vx[0]*f,h[1]];if(vx[1]!=null)a=[vx[1]*f,a[1]];if(vx[2]!=null)t=[vx[2]*f,t[1]];
+  if(G.t3on){const base=G.t3.brow-ew*.2*BROW.thick*.5,dy=base-h[1];h=[h[0],h[1]+dy];a=[a[0],a[1]+dy];t=[t[0],t[1]+dy]}}
+ return{h:frA(h,A),a:frA(a,A),t:frA(t,A)}}
+function measSnap(){return JSON.stringify({G,L,msub})}
+function applyMeasure(){if(!G||msub!=='lines'||!G.t5on||!G.t5dirty||KIND==='brow')return;G.t5dirty=false;const A={o:G.O,th:G.th},xs=G.t5.xs.slice().sort((a,b)=>a-b),y=G.t5.y;
+ [['R',xs[2],xs[1]],['Lf',xs[3],xs[4]]].forEach(([s,xi,xo])=>{const E=L[s],q=p=>toA(p,A),i0=q(E.in),o0=q(E.out),d0=sub(o0,i0),w0=Math.hypot(d0[0],d0[1])||1,u0=[d0[0]/w0,d0[1]/w0],n0=[-u0[1],u0[0]];
+  const rel=p=>{const v=sub(q(p),i0);return[(v[0]*u0[0]+v[1]*u0[1])/w0,(v[0]*n0[0]+v[1]*n0[1])/w0]};const rl=rel(E.lid),ri=rel(E.iris);
+  const i1=[xi,y],o1=[xo,y],d1=sub(o1,i1),w1=Math.hypot(d1[0],d1[1])||1,u1=[d1[0]/w1,d1[1]/w1],n1=[-u1[1],u1[0]];
+  const back=r=>frA(add(i1,add(mul(u1,r[0]*w1),mul(n1,r[1]*w1))),A);E.in=frA(i1,A);E.out=frA(o1,A);E.lid=back(rl);E.iris=back(ri)})}
 function ensureBrows(){if(!brows)brows={R:browAuto('R'),Lf:browAuto('Lf')}}
 function browGeom(b,side){const {h,a,t}=b;const E=L[side],thk=dist(E.in,E.out)*.2*BROW.thick;
  const round=BROW.shape==='round'?.25:BROW.shape==='arch'?-.15:0;
@@ -344,12 +358,13 @@ function guides(c,sc){const lw=.8/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px 
  c.beginPath();c.moveTo(L.glab[0],L.hair[1]);c.lineTo(L.chin[0],L.chin[1]);c.stroke();c.setLineDash([]);
  const tot=ys[3]-ys[0];for(let i=0;i<3;i++){const pc=Math.round((ys[i+1]-ys[i])/tot*100);label(c,`${pc}%`,x1+4/sc,(ys[i]+ys[i+1])/2,sc)}
  // đường tỉ lệ chân mày
- SIDES.forEach(s=>{const E=L[s],ew=dist(E.in,E.out),top=E.iris[1]-ew*1.6;
-  const ln=(a,b,col)=>{const e=atY(a,b,top);c.strokeStyle=col;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(e[0],e[1]);c.stroke()};
-  ln(E.wing,[E.wing[0],E.wing[1]-1],'rgba(46,160,110,.9)');
-  ln(E.wing,[E.iris[0]+(E.out[0]-E.in[0])*.12,E.iris[1]],'rgba(240,170,40,.95)');
-  ln(E.wing,E.out,'rgba(214,60,110,.9)');
-  c.strokeStyle='rgba(255,255,255,.7)';c.beginPath();c.moveTo(E.in[0],E.in[1]);c.lineTo(E.out[0],E.out[1]);c.stroke()});
+ {const A=AX(),ph=toA(philP(),A);SIDES.forEach(s=>{const E=L[s],q=p=>toA(p,A),inn=q(E.in),out=q(E.out),iris=q(E.iris),wing=q(E.wing),ew=dist(inn,out),top=iris[1]-ew*1.6;
+  const seg=(a,b,col)=>{const P=frA(a,A),Q=frA(b,A);c.strokeStyle=col;c.beginPath();c.moveTo(P[0],P[1]);c.lineTo(Q[0],Q[1]);c.stroke()};
+  seg(wing,[wing[0],top],'rgba(46,160,110,.9)');
+  seg(wing,atY(wing,iris,top),'rgba(240,170,40,.95)');
+  seg(atY(wing,out,ph[1]),atY(wing,out,top),'rgba(214,60,110,.9)');
+  seg(inn,out,'rgba(255,255,255,.7)')});
+  const P0=frA([-IW*.04,ph[1]],A),P1=frA([IW*.04,ph[1]],A);c.strokeStyle='rgba(214,60,110,.6)';c.setLineDash([3/sc,3/sc]);c.beginPath();c.moveTo(P0[0],P0[1]);c.lineTo(P1[0],P1[1]);c.stroke();c.setLineDash([])}
  c.restore()}
 function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?.5:1)/sc;c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
  const line=(x0,y0,x1,y1,col,sel)=>{c.lineWidth=lw+.8/sc;c.strokeStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
@@ -391,7 +406,7 @@ function gHit(p){if(!G||G.lock)return null;const q=toL(p),tol=(matchMedia('(poin
  for(let i=0;i<G.hl.length;i++)if(Math.abs(q[1]-G.hl[i].y)<tol)return{k:'hl',i};
  if(Math.abs(q[0])<tol)return{k:'O',off:sub(G.O,p)};
  return null}
-function gDrag(d,p){const q=toL(p);
+function gDrag(d,p){const q=toL(p);if(G&&/^(t5|O$|rot)/.test(d.k||''))G.t5dirty=true;
  if(d.k==='rot'){const v=sub(p,G.O);G.th=Math.atan2(v[0],-v[1]);G.sel='O'}
  else if(d.k==='O'){G.O=add(p,d.off);G.sel='O'}
  else if(d.k==='vp'){G.vp[d.i].x=Math.abs(q[0]);G.sel='vp'+d.i}
@@ -405,7 +420,7 @@ function label(c,t,x,y,sc){c.save();c.font=`600 ${12/sc}px "Be Vietnam Pro"`;con
  c.fillRect(x-3/sc,y-10/sc,w+6/sc,16/sc);c.fillStyle='#fff';c.fillText(t,x,y+2/sc);c.restore()}
 function handles(){const H=[];
  if(mode==='measure'&&msub==='lines')return H;
- if(mode==='measure'){H.push(['hair',L.hair,'Chân tóc'],['glab',L.glab,'Giữa 2 mày'],['nose',L.nose,'Chân mũi'],['chin',L.chin,'Cằm']);
+ if(mode==='measure'){philP();H.push(['hair',L.hair,'Chân tóc'],['glab',L.glab,'Giữa 2 mày'],['nose',L.nose,'Chân mũi'],['phil',L.phil,'Giữa nhân trung'],['chin',L.chin,'Cằm']);
   SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,'Khóe trong'],[s+'.out',E.out,'Đuôi mắt'],[s+'.iris',E.iris,'Tâm tròng đen'],[s+'.wing',E.wing,'Cánh mũi'])})}
  else if(EYEK)SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,''],[s+'.out',E.out,''],[s+'.lid',E.lid,''])});
  else{ensureBrows();SIDES.forEach(s=>{const b=brows[s];H.push(['b.'+s+'.h',b.h,'Đầu'],['b.'+s+'.a',b.a,'Đỉnh'],['b.'+s+'.t',b.t,'Đuôi'])})}
@@ -449,7 +464,7 @@ const toImg=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view
 function getP(k){const a=k.split('.');if(a[0]==='b')return brows[a[1]][a[2]];if(a.length===1)return L[k];return L[a[0]][a[1]]}
 function setP(k,v){const a=k.split('.');
  if(a[0]==='b'){const sd=a[1],o=sd==='R'?'Lf':'R';const old=brows[sd][a[2]];brows[sd][a[2]]=v;
-  if(BROW.sync){const mx=L.glab[0];brows[o][a[2]]=[2*mx-v[0],v[1]]}return}
+  if(BROW.sync){const A=AX(),q=toA(v,A);brows[o][a[2]]=frA([-q[0],q[1]],A)}return}
  if(a.length===1){const d=sub(v,L[k]);L[k]=v;if(k==='glab'&&0)return;return}
  const E=L[a[0]];const d=sub(v,E[a[1]]);E[a[1]]=v;
  if(a[1]==='in'||a[1]==='out'){E.lid=add(E.lid,mul(d,.5))}}
@@ -609,7 +624,9 @@ function open3D(){if(!img)return;const [a,b]=finalCanvases();a.getContext('2d').
  st.onpointerup=st.onpointercancel=()=>{drag=null;t0=performance.now()-Math.asin(Math.max(-1,Math.min(1,ry/14)))/.9*1000};
  $('v3ba').onclick=()=>{before=!before;$('v3o').style.opacity=before?1:0;$('v3ba').textContent=before?'Xem sau khi làm':'Xem trước khi làm'};
  $('v3x').onclick=()=>{v.hidden=true};$('v3dl').onclick=()=>{const o=document.createElement('canvas');o.width=IW;o.height=IH;const c=o.getContext('2d');c.drawImage(a,0,0);o.toBlob(bl=>{saveFile(bl,'ket-qua-thiet-ke.jpg')},'image/jpeg',.92)}}
-function setMode(m){mode=m;editPts=false;setTimeout(ptsBtn);$('tabs').innerHTML=[['measure','1 · Đo tỉ lệ'],['design',KIND==='lash'?'2 · Thiết kế mi':KIND==='liner'?'2 · Thiết kế eyeliner':'2 · Thiết kế chân mày'],['v3d','3 · Kết quả 3D']].map(([k,t])=>`<button data-m="${k}" class="${k===mode?'on':''}">${t}</button>`).join('');
+function setMode(m){if(mode==='measure'&&m!=='measure'){const ns=measSnap();if(ns!==window._msnap)brows=null;applyMeasure()}
+ if(m==='measure'&&mode!=='measure')window._msnap=measSnap();
+ mode=m;editPts=false;setTimeout(ptsBtn);$('tabs').innerHTML=[['measure','1 · Đo tỉ lệ'],['design',KIND==='lash'?'2 · Thiết kế mi':KIND==='liner'?'2 · Thiết kế eyeliner':'2 · Thiết kế chân mày'],['v3d','3 · Kết quả 3D']].map(([k,t])=>`<button data-m="${k}" class="${k===mode?'on':''}">${t}</button>`).join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!img)return;if(b.dataset.m==='v3d'){if(mode==='measure')setMode('design');open3D();return}setMode(b.dataset.m)});
  if(m!=='design'){BR.on=false;TB.on=false}
  const h=$('hint');clearTimeout(window._ht);if(!img){h.hidden=true}else{h.hidden=false;window._ht=setTimeout(()=>h.hidden=true,6000);h.textContent=mode==='measure'?(msub==='lines'?'Xoay trục đỏ cho thẳng mặt, rồi kéo các đường trắng vào đầu mày, đỉnh, đuôi, khóe mắt…':'Kéo từng chấm vào đúng vị trí trên mặt khách. Hai ngón tay để phóng to.'):EYEK?'Chọn mẫu bên cạnh. Muốn chỉnh vị trí thì bấm vào '+(KIND==='liner'?'viền mắt':'mi')+' để hiện chấm, bấm ra ngoài để ẩn.':'Chọn mẫu bên cạnh. Muốn chỉnh dáng thì bấm vào chân mày để hiện chấm, bấm ra ngoài để ẩn.'}
