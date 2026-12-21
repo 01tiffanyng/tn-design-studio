@@ -312,6 +312,7 @@ function ensureScheme(){const A=AX();let ews=0;
 function schemeCalc(side,A){ensureScheme();const E=L[side],q=p=>toA(p,A),y2=q(L.l2)[1],y3=q(L.l3)[1],y4=q(L.l4)[1],X=[0,q(L.X)[1]];
  const x5=q(E.n5)[0],P4=atY(q(E.mouth),q(E.iO),y4),T=xLine(q(E.wing),q(E.out),X,P4)||atY(q(E.wing),q(E.out),y2);
  return{x5,y2,y3,y4,P4,T,X}}
+function _lk(){if(!window.PRO&&typeof FREE!=='undefined'&&FREE.msub&&!FREE.msub.includes(msub))msub=FREE.msub[0]}
 const BSH={soft:.13,straight:.05,arch:.2,round:.14};
 function browCalc(side,A){const s=schemeCalc(side,A),thk=Math.max(2,s.y2-s.y3)/.8,h=[s.x5,(s.y2+s.y3)/2],a=[s.P4[0],s.y4+thk*.41];return{h,a,t:s.T,thk}}
 function browAuto(side){const f=side==='R'?-1:1;
@@ -538,6 +539,14 @@ function useImage(im){UND.length=0;setTimeout(undoBtn,0);ptsOK=false;const w0=im
  const oc=document.createElement('canvas');oc.width=IW;oc.height=IH;oc.getContext('2d').drawImage(im,0,0,IW,IH);img=oc;ORIG=oc;fineAng=0;strokes=[];PL=null;tnStrokes=[];TL=null;
  defaults();$('empty').hidden=true;$('zoomB').hidden=false;fit();setMode('measure')}
 window.useImage=useImage;
+// điểm đo sẵn cho ảnh mẫu (samples/face.jpg, 1284×1599)
+window.applySample=function(){const k=IW/1284,P=(x,y)=>[x*k,y*k];
+ L={hair:P(650,245),glab:P(650,620),nose:P(650,975),chin:P(650,1330),
+  R:{in:P(550,735),out:P(370,725),iris:P(465,715),lid:P(465,688),wing:P(558,960),n5:P(600,970),iO:P(430,715),mouth:P(518,1115)},
+  Lf:{in:P(750,735),out:P(920,725),iris:P(825,712),lid:P(825,686),wing:P(742,960),n5:P(700,970),iO:P(860,712),mouth:P(782,1115)},
+  l2:P(300,630),l3:P(300,598),l4:P(300,566)};
+ if(G){G.O=P(650,620);G.th=0;G.t3={hair:-375*k,brow:0,nose:355*k,chin:710*k};G.t5={xs:[-340,-280,-100,100,270,340].map(v=>v*k),y:105*k}}
+ brows=null;window._msnap=measSnap();panel();redraw()};
 (async()=>{let k=null;try{k=sessionStorage.getItem('tnKeep');sessionStorage.removeItem('tnKeep')}catch(e){}if(!k)return;
  try{const S=await IDB.get('sess');if(!S||!S.blob)return;const im=new Image();im.onload=()=>{useImage(im);if(S.L)L=S.L;if(S.G)G=S.G;ptsOK=!!S.ptsOK;brows=null;window._msnap=measSnap();panel();redraw();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(S.blob)}catch(e){console.warn(e)}})();
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{useImage(im);URL.revokeObjectURL(u)};im.src=u;e.target.value=''};
@@ -702,7 +711,7 @@ function measPanel(){const el=$('meas');if(!el)return;if(!ptsOK){el.innerHTML=NO
  <div><span>Gợi ý mi</span><b>${lashTip(ratio,avgT)}</b></div><div><span>Gợi ý mày</span><b>${browTip(th)}</b></div>`}
 function lashTip(r,t){if(t<-2)return'Squirrel / Cat, kéo đuôi lên';if(r<.9)return'Cat eye, dài ở đuôi';if(r>1.12)return'Doll eye / Open eye';return'Hợp hầu hết kiểu'}
 function browTip(th){if(th[2]>th[1]+5)return'Mày ngang, dày vừa';if(th[0]>th[1]+5)return'Mày cong mềm, đầu đậm hơn';return'Cong mềm, đỉnh theo đường vàng'}
-function panel(){const p=$('panel');
+function panel(){_lk();const p=$('panel');
  if(!img){p.innerHTML=`<div class="sec"><h4>${KIND==='lash'?'Eyelash design':KIND==='liner'?'Eyeliner design':'PMU · chân mày'}</h4><p class="note">Bước 1: chọn ảnh khách chính diện.<br>Bước 2: kéo các điểm để đo tỉ lệ khuôn mặt.<br>Bước 3: chọn kiểu ${KIND==='lash'?'mi':KIND==='liner'?'eyeliner':'chân mày'}, kéo thả cho vừa mắt khách, so sánh Trước/Sau và tải ảnh gửi khách.</p></div>`;return}
  if(mode==='measure'&&msub==='lines'){p.innerHTML=`<div class="sec"><h4>Cách đo</h4>${chips([['lines','Đường kẻ tự chỉnh'],['points','Điểm tự tính tỉ lệ']],msub,'msub')}</div>${CONF()}
  <div class="sec"><h4>Chỉnh ảnh cho thẳng</h4>${rgI('Xoay ảnh','rAng',-20,20,.5,fineAng,v=>v+'°')}<p class="note">Kéo cho 2 mắt nằm ngang theo lưới. Ảnh nằm ngang hẳn thì bấm "Xoay ảnh" trên cùng (xoay 90°).</p></div>
@@ -844,6 +853,10 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 .amodal h3{margin:0 0 4px;font:700 22px "Playfair Display",serif;color:#5a2238}.amodal p{margin:0 0 14px;font-size:13px;color:#6e5551}
 .amodal input{width:100%;border:1px solid #ecd3cc;border-radius:10px;padding:11px 12px;font:15px "Be Vietnam Pro";margin-bottom:10px}
 .amodal .row2{display:flex;gap:8px}.amodal .row2 button{flex:1}.amodal .msg{font-size:13px;margin-top:8px;min-height:18px}
+.amodal .wel{width:min(420px,100%);text-align:center}.amodal .wel h3{font-size:28px}.amodal .wel p{font-size:14px}
+.amodal .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 16px}.amodal .cards figure{margin:0}.amodal .cards img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
+.amodal .cards figcaption{font-size:13px;font-weight:600;margin-top:6px;color:#2a1715}.amodal .big{width:100%;padding:13px;font-size:15px;margin-bottom:10px}.amodal .sm{font-size:12px!important;margin:2px 0 0!important}
+.amodal .lnk{background:none;border:0;color:#5a2238;font:600 13px "Be Vietnam Pro";cursor:pointer;padding:6px 0;margin-top:6px}
 .amodal .x{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:#6e5551}
 </style>
 <script>
@@ -855,19 +868,31 @@ side.insertBefore(box,side.querySelector('h6'));side.insertBefore(h,box);
 let user=null,plan='basic',gate=null;
 const LBL={admin:'✓ Quản lý · bản đầy đủ',full:'✓ Bản đầy đủ',basic:'Bản cơ bản'};
 async function refresh(){const {data}=await SB.auth.getSession();user=data.session&&data.session.user;plan='basic';
- if(!user){showGate();box.innerHTML='';return}
- if(gate){gate.remove();gate=null}
+ if(!user){if(window.DEMO){demoBox();return}if(!gate)showGate();box.innerHTML='';return}
+ window.DEMO=false;if(gate){gate.remove();gate=null}
  try{const r=await SB.rpc('my_plan');if(r.data)plan=r.data}catch(e){}
  const TEST_ALL_FULL=true;try{localStorage.setItem('tnPlan',TEST_ALL_FULL&&plan==='basic'?'test':plan)}catch(e){} // TẠM: mở bản đầy đủ cho mọi người test · đổi thành false để trở lại Basic/Full
  const pro=TEST_ALL_FULL||plan!=='basic',was=window.PRO;window.PRO=pro;if(was!==pro&&window.onPro)window.onPro();
  box.innerHTML=`<span class="em">${user.email}</span><span class="badge ${pro?'':'basic'}">${TEST_ALL_FULL&&plan==='basic'?'Đầy đủ · bản thử':(LBL[plan]||plan)}</span>${pro?'':'<span class="em">Muốn dùng bản đầy đủ, liên hệ Tiffany.</span>'}${plan==='admin'?'<button class="tb" id="aAdm">👥 Quản lý học viên</button>':''}<button class="tb" id="aOut">Đăng xuất</button>`;
  const o=document.getElementById('aOut');if(o)o.onclick=async()=>{await SB.auth.signOut();refresh()};
  const ad=document.getElementById('aAdm');if(ad)ad.onclick=admin}
-function showGate(){if(gate)return;gate=document.createElement('div');gate.className='amodal';gate.style.background='#5a2238';
- gate.innerHTML=`<div class="box"><h3>TN Design Studio</h3><p>Đăng nhập bằng email để dùng app. Lần đầu bấm <b>Tạo tài khoản</b>.</p>
+function demoBox(){box.innerHTML=`<span class="em">Đang dùng thử bản cơ bản</span><button class="tb" id="aLog">Đăng nhập / Tạo tài khoản</button>`;const b=document.getElementById('aLog');if(b)b.onclick=()=>showGate('login')}
+function startDemo(){if(gate){gate.remove();gate=null}window.DEMO=true;const was=window.PRO;window.PRO=false;if(was&&window.onPro)window.onPro();demoBox();
+ const im=new Image();im.onload=()=>{window.useImage&&window.useImage(im);window.applySample&&window.applySample();toast('Ảnh mẫu đã sẵn sàng · kiểm tra các chấm rồi bấm ✓ Xác nhận điểm đo')};im.src='samples/face.jpg'}
+function showGate(view){if(gate)gate.remove();gate=document.createElement('div');gate.className='amodal';gate.style.background='#5a2238';
+ const login=view==='login';
+ gate.innerHTML=login?`<div class="box"><h3>TN Design Studio</h3><p>Đăng nhập bằng email. Lần đầu bấm <b>Tạo tài khoản</b> (miễn phí).</p>
  <input id="aE" type="email" autocomplete="email" placeholder="Email"><input id="aP" type="password" autocomplete="current-password" placeholder="Mật khẩu (ít nhất 6 ký tự)">
- <div class="row2"><button class="btn" id="aLogin">Đăng nhập</button><button class="btn ghost" id="aSign">Tạo tài khoản</button></div><div class="msg" id="aMsg"></div></div>`;
- document.body.appendChild(gate);const m=gate,msg=t=>m.querySelector('#aMsg').textContent=t;
+ <div class="row2"><button class="btn" id="aLogin">Đăng nhập</button><button class="btn ghost" id="aSign">Tạo tài khoản</button></div><div class="msg" id="aMsg"></div>
+ <button class="lnk" id="aBack">← Quay lại</button></div>`
+ :`<div class="box wel"><h3>TN Design Studio</h3><p>Thiết kế và tư vấn beauty trực quan</p>
+ <div class="cards"><figure><img src="samples/card-lash.jpg" alt=""><figcaption>Eyelash</figcaption></figure><figure><img src="samples/card-brow.jpg" alt=""><figcaption>Eyebrows</figcaption></figure><figure><img src="samples/card-liner.jpg" alt=""><figcaption>Eyeliner</figcaption></figure></div>
+ <button class="btn big" id="aDemo">Thử thiết kế trên ảnh mẫu</button><button class="btn ghost big" id="aGo">Đăng nhập / Tạo tài khoản miễn phí</button>
+ <p class="sm">Dùng thử không cần đăng ký · bản cơ bản</p></div>`;
+ document.body.appendChild(gate);const m=gate;
+ if(!login){m.querySelector('#aDemo').onclick=startDemo;m.querySelector('#aGo').onclick=()=>showGate('login');return}
+ m.querySelector('#aBack').onclick=()=>{if(window.DEMO){gate.remove();gate=null}else showGate()};
+ const msg=t=>m.querySelector('#aMsg').textContent=t;
  const go=async(signup)=>{const email=m.querySelector('#aE').value.trim(),password=m.querySelector('#aP').value;if(!email||password.length<6){msg('Nhập email và mật khẩu (ít nhất 6 ký tự)');return}
   msg('Đang xử lý…');let r;try{r=signup?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password})}catch(e){msg('Không kết nối được, kiểm tra mạng');return}
   if(r.error){msg(/Invalid login/i.test(r.error.message)?'Sai email hoặc mật khẩu':/registered/i.test(r.error.message)?'Email này đã có tài khoản, bấm Đăng nhập':r.error.message);return}
