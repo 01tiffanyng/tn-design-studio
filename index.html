@@ -869,6 +869,12 @@ if(ON){const b=document.createElement('button');b.className='tb';b.id='bPub';b.t
 .amodal .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 16px}.amodal .cards figure{margin:0}.amodal .cards img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
 .amodal .cards figcaption{font-size:13px;font-weight:600;margin-top:6px;color:#2a1715}.amodal .big{width:100%;padding:13px;font-size:15px;margin-bottom:10px}.amodal .sm{font-size:12px!important;margin:2px 0 0!important}
 .amodal .lnk{background:none;border:0;color:#5a2238;font:600 13px "Be Vietnam Pro";cursor:pointer;padding:6px 0;margin-top:6px}
+.amodal .lc{width:min(460px,100%);max-height:88vh;overflow:auto}.lcp{display:flex;justify-content:space-between;font-size:13px;margin:8px 0 6px}.lcbar{height:6px;background:#f1e3df;border-radius:6px;overflow:hidden}.lcbar i{display:block;height:100%;background:#5a2238}
+.lch{margin:16px 0 6px;font:700 11px "Be Vietnam Pro";letter-spacing:.08em;text-transform:uppercase;color:#a0566e}
+.lci{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;padding:8px 0;border-bottom:1px solid #f3e6e2;cursor:pointer;font-family:"Be Vietnam Pro"}
+.lci.dis{opacity:.55;cursor:default}.lci .ck{flex:none;width:22px;height:22px;border:1.5px solid #cdb3ad;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff}.lci .ck.on{background:#2e7d4f;border-color:#2e7d4f}
+.lci .pl{flex:none;width:38px;height:38px;border-radius:10px;background:#2a1715;color:#e8a3b5;display:grid;place-items:center;font-size:13px}.lci .tx{display:flex;flex-direction:column}.lci b{font-size:14px;color:#2a1715}.lci small{font-size:12px;color:#8a6f6a}
+.lcv{background:#2a1715;color:#e8a3b5;border-radius:12px;padding:26px 12px;text-align:center;font-size:13px;margin:8px 0 12px}.lcs{padding-left:20px;margin:0 0 14px;font-size:14px;line-height:1.5;color:#2a1715}.lcs li{margin-bottom:6px}
 .amodal .x{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:#6e5551}
 </style>
 <script>
@@ -1352,5 +1358,42 @@ try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInte
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>
+// ---- TN Learning Center: bài học cơ bản trước, chuyên sâu sau
+(()=>{const LS='tnLearn';const done=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}},save=d=>{try{localStorage.setItem(LS,JSON.stringify(d))}catch(e){}};
+const BASIC=[
+ {id:'b1',t:'Bắt đầu sử dụng ứng dụng',m:2,go:null,s:['Ở menu bên trái, chọn dịch vụ: <b>Eyelash</b>, <b>Eyebrows</b> hoặc <b>Eyeliner</b>.','Bấm <b>📷 Chụp ảnh</b> hoặc <b>Chọn ảnh có sẵn</b>. Muốn tập trước thì dùng ảnh mẫu ở màn hình chào mừng.','Làm theo 3 bước ở thanh trên: <b>1 · Đo tỉ lệ</b> → <b>2 · Thiết kế</b> → <b>Kết quả</b>.','Dùng 2 ngón tay để phóng to, di chuyển ảnh. Bấm <b>Vừa</b> để ảnh về giữa khung.','Làm sai thì bấm <b>↶ Lùi</b> ở góc dưới ảnh để quay lại bước trước.']},
+ {id:'b2',t:'Chụp ảnh theo line hướng dẫn',m:3,go:'cam',s:['Ở menu, bấm <b>📷 Chụp ảnh Before/After</b>.','Chọn <b>Mi</b> hoặc <b>Mày</b>, rồi chọn khung mẫu phía dưới (cận 1 mắt, 2 mắt, nằm nghiêng…).','Kéo 1 ngón để dời khung, 2 ngón để xoay và phóng to khung cho vừa mặt khách.','Bấm <b># Lưới</b> để bật lưới 1/3, tỉ lệ vàng hoặc xoắn ốc vàng.','Bật <b>📏 Báo xa/gần</b>: app nhắc đưa máy gần, lùi ra hoặc dời máy. Hiện ✓ là bấm chụp.']},
+ {id:'b3',t:'Căn chỉnh Before/After',m:3,go:'cam',s:['Chụp ảnh <b>BEFORE</b> trước khi làm.','Làm xong, chọn <b>AFTER</b>: ảnh Before hiện mờ trên màn hình để chụp cùng góc, cùng khoảng cách.','Khớp mắt khách trùng ảnh mờ rồi chụp.','Chọn <b>Ghép ngang</b> hoặc <b>Ghép dọc</b>, chọn bộ màu cho cả 2 ảnh.','Bấm <b>Lưu ảnh ghép</b> để tải về đăng social.']},
+ {id:'b4',t:'Đo tỷ lệ khuôn mặt',m:5,go:null,s:['Ở bước <b>1 · Đo tỉ lệ</b>, chỉnh ảnh cho thẳng: kéo thanh <b>Xoay ảnh</b> cho 2 mắt nằm ngang.','Kéo trục đỏ vào giữa mặt (giữa 2 mày xuống giữa cằm).','<b>Tỉ lệ vàng 5 con mắt:</b> kéo 6 đường xanh vào mép mặt, đuôi mắt, đầu mắt. Mặt cân đối khi 5 phần ≈ 20%.','<b>3 phần mặt:</b> kéo 4 đường vàng vào chân tóc, chân mày, chân mũi, cằm. Cân đối khi mỗi phần ≈ 33%.','Kiểm tra lại rồi bấm <b>✓ Xác nhận điểm đo</b> để xem đánh giá.']},
+ {id:'b5',t:'Thiết kế Lash Mapping',m:5,go:'lash',s:['Chọn dịch vụ <b>Eyelash</b>, đo 5 con mắt như bài 4.','Bấm <b>Tiếp: thiết kế mi</b>.','Chọn <b>Kỹ thuật</b> (Classic, Hybrid, Volume…) và <b>Mapping</b> (Tự nhiên, Doll, Cat, Squirrel, Open). Mỗi mapping có độ dài mặc định riêng.','Chọn <b>Độ cong</b> và <b>Màu</b>.','Ở <b>Chiều dài mi (mm)</b>, bấm + / − từng vùng để chỉnh. Số mm chỉ hiện khi đang chỉnh.']},
+ {id:'b6',t:'Thiết kế chân mày và sử dụng bộ cọ',m:5,go:'brow',s:['Chọn dịch vụ <b>Eyebrows</b>. Kéo 6 đường xanh vào mép mặt, đuôi mắt, đầu mắt và đường vàng <b>Chân mày</b>: chân mày hiện ngay theo tỉ lệ.','Bấm <b>Tiếp: thiết kế chân mày</b>, chọn <b>Dáng</b>, <b>Kỹ thuật</b> (Ombre, Hybrid, Hairstroke) và <b>Màu mực</b>.','Muốn chỉnh dáng: bấm vào chân mày để hiện chấm, kéo chấm. Bật đối xứng thì bên kia chỉnh theo.','<b>✏️ Cọ vẽ TN-</b>: bấm Bật cọ vẽ, chọn cọ (TN-Sợi Tự Nhiên, TN-Hiệu Ứng Phun…), vẽ tay trên ảnh.','<b>Cọ che & khử màu cũ</b>: bấm Lấy màu da rồi tô lên mày cũ để che.']},
+ {id:'b7',t:'Thiết kế Eyeliner',m:3,go:'liner',s:['Chọn dịch vụ <b>Eyeliner</b>, đo như bài 4 rồi bấm <b>Tiếp: thiết kế eyeliner</b>.','Chọn <b>Kiểu</b>: Eyeliner sắc nét, Shading eyeliner, Cat eye…','Chọn <b>Màu</b> và chỉnh <b>Độ đậm & độ dày</b>.','Bấm vào viền mắt để hiện chấm, kéo chấm để chỉnh vị trí và đuôi eyeliner.']},
+ {id:'b8',t:'Chỉnh màu và xuất ảnh social media',m:3,go:null,s:['Bấm <b>Trước / Sau</b> để so ảnh gốc với thiết kế.','Bấm <b>Ẩn điểm</b> để ảnh sạch, không còn chấm và đường đo.','Bấm <b>Tải ảnh</b> để lưu ảnh thiết kế gửi khách.','Ảnh Before/After chụp bằng camera: chọn bộ màu (mặc định Gốc) rồi <b>Lưu ảnh ghép</b>.']}];
+const ADV=[{t:'Sơ đồ 8 bước dựng dáng chân mày'},{t:'Lash mapping theo từng dáng mắt'},{t:'Tư vấn khách trên ảnh thiết kế'},{t:'Chụp ảnh portfolio chuyên nghiệp'}];
+function goTool(g){close();if(!g)return;if(g==='cam'){const b=document.getElementById('bCamTop');b&&b.click();return}if(g!==KIND)switchKind(g)}
+let M=null;function close(){if(M){M.remove();M=null}}
+function list(){close();const d=done(),n=BASIC.filter(x=>d[x.id]).length,all=n===BASIC.length;M=document.createElement('div');M.className='amodal';
+ M.innerHTML=`<div class="box lc"><button class="x" aria-label="Đóng">×</button><h3>TN Learning Center</h3>
+ <div class="lcp"><span>Tiến độ bài cơ bản</span><b>${n}/${BASIC.length} bài</b></div><div class="lcbar"><i style="width:${n/BASIC.length*100}%"></i></div>
+ <h6 class="lch">Cơ bản · học trước</h6>${BASIC.map((x,i)=>`<button class="lci" data-i="${i}"><span class="ck ${d[x.id]?'on':''}">${d[x.id]?'✓':''}</span><span class="pl">▶</span><span class="tx"><b>${x.t}</b><small>Bài ${i+1} · ${x.m} phút</small></span></button>`).join('')}
+ <h6 class="lch">Chuyên sâu ${all?'':'· 🔒 học xong bài cơ bản để mở'}</h6>${ADV.map(x=>`<div class="lci dis"><span class="pl">${all?'▶':'🔒'}</span><span class="tx"><b>${x.t}</b><small>Sắp có</small></span></div>`).join('')}</div>`;
+ document.body.appendChild(M);M.querySelector('.x').onclick=close;M.onclick=e=>{if(e.target===M)close()};
+ M.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>lesson(+b.dataset.i))}
+function lesson(i){close();const x=BASIC[i],d=done();M=document.createElement('div');M.className='amodal';
+ M.innerHTML=`<div class="box lc"><button class="x" aria-label="Đóng">×</button><button class="lnk" id="lcB">← Tất cả bài học</button><h3 style="font-size:20px">Bài ${i+1} · ${x.t}</h3>
+ <div class="lcv">▶ Video hướng dẫn sắp có</div><ol class="lcs">${x.s.map(t=>`<li>${t}</li>`).join('')}</ol>
+ <div class="row2">${x.go!==null||i===0?`<button class="btn ghost" id="lcGo">Mở công cụ</button>`:''}<button class="btn" id="lcD">${d[x.id]?'✓ Đã học · bỏ đánh dấu':'✓ Đã học xong'}</button></div>
+ ${i<BASIC.length-1?`<button class="lnk" id="lcN">Bài tiếp: ${BASIC[i+1].t} →</button>`:''}</div>`;
+ document.body.appendChild(M);M.querySelector('.x').onclick=close;M.onclick=e=>{if(e.target===M)close()};M.querySelector('#lcB').onclick=list;
+ const g=M.querySelector('#lcGo');if(g)g.onclick=()=>goTool(x.go);
+ M.querySelector('#lcD').onclick=()=>{const d=done();d[x.id]=!d[x.id];save(d);if(d[x.id]&&i<BASIC.length-1)lesson(i+1);else list()};
+ const nx=M.querySelector('#lcN');if(nx)nx.onclick=()=>lesson(i+1)}
+window.openLearn=list;
+const side=document.getElementById('side');if(side){const h=document.createElement('h6');h.textContent='Học cách dùng';const t=document.createElement('div');t.className='tools';
+ const b=document.createElement('button');b.className='tb';b.textContent='📚 TN Learning Center';b.onclick=list;t.appendChild(b);side.insertBefore(t,side.firstChild);side.insertBefore(h,t)}
+})();
+
+</script>
 </body>
 </html>
