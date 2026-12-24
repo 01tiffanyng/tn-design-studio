@@ -1184,10 +1184,13 @@ async function faceSketch(im){try{
  const M=1000,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
  const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(im,0,0,W,H);
  // thử nhiều góc xoay (khách nằm nghiêng)
- let P=null;for(const a of [0,-45,45,-90,90,180]){const D=Math.ceil(Math.hypot(W,H)),c=document.createElement('canvas');c.width=c.height=D;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,D,D);
-  x.translate(D/2,D/2);x.rotate(a*Math.PI/180);x.drawImage(src,-W/2,-H/2);const r=FSK.lm.detect(c);const L=r.faceLandmarks&&r.faceLandmarks[0];
-  if(L){const ca=Math.cos(-a*Math.PI/180),sa=Math.sin(-a*Math.PI/180);P=L.map(q=>{const u=q.x*D-D/2,v=q.y*D-D/2;return[u*ca-v*sa+W/2,u*sa+v*ca+H/2]});break}}
+ const det=ang=>{const D=Math.ceil(Math.hypot(W,H)),c=document.createElement('canvas');c.width=c.height=D;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,D,D);
+  x.translate(D/2,D/2);x.rotate(ang);x.drawImage(src,-W/2,-H/2);const r=FSK.lm.detect(c);const L=r.faceLandmarks&&r.faceLandmarks[0];if(!L)return null;
+  const ca=Math.cos(-ang),sa=Math.sin(-ang);return L.map(q=>{const u=q.x*D-D/2,v=q.y*D-D/2;return[u*ca-v*sa+W/2,u*sa+v*ca+H/2]})};
+ let P=null;for(const a of [0,-45,45,-90,90,180,-135,135]){P=det(a*Math.PI/180);if(P)break}
  if(!P)return null;
+ // xoay cho mặt thẳng rồi nhận diện lại để điểm chính xác hơn
+ for(let it=0;it<2;it++){const r=Math.atan2(P[263][1]-P[33][1],P[263][0]-P[33][0]);if(Math.abs(r)<.05)break;const P2=det(-r);if(!P2)break;P=P2}
  const F=FSK.m.FaceLandmarker,chains=conns=>{const adj={};conns.forEach(({start:a,end:b})=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});const seen=new Set(),out=[];
   Object.keys(adj).map(Number).forEach(s0=>{if(seen.has(s0))return;let s=s0;const ends=Object.keys(adj).map(Number).filter(n=>adj[n].length===1&&!seen.has(n));if(adj[s0].length!==1&&ends.length)return;
    const ch=[s];seen.add(s);let cur=s,prev=-1;for(;;){const nx=(adj[cur]||[]).find(n=>n!==prev&&!seen.has(n));if(nx==null){if((adj[cur]||[]).includes(s)&&ch.length>2)ch.push(s);break}ch.push(nx);seen.add(nx);prev=cur;cur=nx}out.push(ch)});
