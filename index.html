@@ -1207,10 +1207,10 @@ async function faceSketch(im){try{
  const EYE=[[33,246,161,160,159,158,157,173,133],[33,7,163,144,145,153,154,155,133],[33,133]],EYE2=[[263,466,388,387,386,385,384,398,362],[263,249,390,373,374,380,381,382,362],[263,362]];
  [EYE,EYE2].forEach(([up,lo,[oc,ic]])=>{line(up,false,lw*1.1);line(lo,false,lw*.8);
   const U=up.map(Pt),c0=Pt(oc),c1=Pt(ic),mid=[(c0[0]+c1[0])/2,(c0[1]+c1[1])/2];
-  const cr=U.slice(1,-1).map(p=>{const v=[p[0]-mid[0],p[1]-mid[1]],l=Math.hypot(...v)||1;return[p[0]+v[0]/l*ew*.17,p[1]+v[1]/l*ew*.17]});x.globalAlpha=.8;ink(()=>path(cr,false),lw*.8);x.globalAlpha=1;
-  if(CAMK!=='brow'){for(let t=.08;t<=.92;t+=.105){const k=t*(U.length-1),a=Math.floor(k),b=Math.min(U.length-1,a+1),f=k-a,p=[U[a][0]+(U[b][0]-U[a][0])*f,U[a][1]+(U[b][1]-U[a][1])*f];
-   const v=[p[0]-mid[0],p[1]-mid[1]],l=Math.hypot(...v)||1,nv=[v[0]/l,v[1]/l],out=[c0[0]-c1[0],c0[1]-c1[1]],ol=Math.hypot(...out)||1,ov=[out[0]/ol,out[1]/ol],w=1-t*.9,len=ew*(.13+.12*(1-t));
-   const dx=nv[0]*.75+ov[0]*.45*w,dy=nv[1]*.75+ov[1]*.45*w,q=[p[0]+dx*len,p[1]+dy*len],cp=[p[0]+nv[0]*len*.6,p[1]+nv[1]*len*.6];
+  const cr=U.slice(2,-2).map(p=>{const v=[p[0]-mid[0],p[1]-mid[1]],l=Math.hypot(...v)||1;return[p[0]+v[0]/l*ew*.26,p[1]+v[1]/l*ew*.26]});x.globalAlpha=.8;ink(()=>path(cr,false),lw*.8);x.globalAlpha=1;
+  if(CAMK!=='brow'){for(let t=.3;t<=.96;t+=.095){const k=t*(U.length-1),a=Math.floor(k),b=Math.min(U.length-1,a+1),f=k-a,p=[U[a][0]+(U[b][0]-U[a][0])*f,U[a][1]+(U[b][1]-U[a][1])*f];
+   const v=[p[0]-mid[0],p[1]-mid[1]],l=Math.hypot(...v)||1,nv=[v[0]/l,v[1]/l],out=[c0[0]-c1[0],c0[1]-c1[1]],ol=Math.hypot(...out)||1,ov=[out[0]/ol,out[1]/ol],w=.4+t*.6,len=ew*(.07+.07*t);
+   const dx=nv[0]*.8+ov[0]*.5*w,dy=nv[1]*.8+ov[1]*.5*w,q=[p[0]+dx*len,p[1]+dy*len],cp=[p[0]+nv[0]*len*.6,p[1]+nv[1]*len*.6];
    ink(()=>{x.beginPath();x.moveTo(p[0],p[1]);x.quadraticCurveTo(cp[0],cp[1],q[0],q[1])},lw*.75)}}});
  // tròng đen
  if(P.length>=478)[[468,469,471],[473,474,476]].forEach(([c0,a,b])=>{const r=(Math.hypot(P[a][0]-P[c0][0],P[a][1]-P[c0][1])+Math.hypot(P[b][0]-P[c0][0],P[b][1]-P[c0][1]))/2;ink(()=>{x.beginPath();x.arc(P[c0][0],P[c0][1],r,0,7)},lw*.9)});
