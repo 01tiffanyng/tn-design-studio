@@ -991,9 +991,9 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
   <img class="cghost" id="cGhost" alt="" hidden>
   <img class="cshot" id="cShot" alt="" hidden>
   <canvas class="cov" id="cOv"></canvas>
-  <div class="ctip" id="cTip"></div><div class="ctip cdist" id="cDist" hidden></div><div class="ctip" id="cHint" style="top:auto;bottom:14px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
+  <div class="ctip" id="cTip"></div><div class="ctip cdist" id="cDist" hidden></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
   <div class="cgh" id="cGhB" hidden><span>Ảnh<br>trước</span><input type="range" id="cGhR" min="0" max="80" value="40"><span id="cGhV">40%</span></div>
-  <div class="czoom" id="cZm" hidden><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
+  <div class="czoom" id="cZm"><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
   <div class="ccount" id="cCnt"></div>
   <div class="cflash" id="cFlash"></div>
   <div class="cerr" id="cErr" hidden></div>
@@ -1162,8 +1162,40 @@ function sketch(im,P={}){const Q=P.q||.94,MIN=P.min||70,M=760,k=Math.min(1,M/Mat
  const B=Math.round(W*.015);const a=new Float32Array(n);for(let i=0;i<n;i++){const y=(i/W)|0,xx=i%W;a[i]=(m[i]&&y>B&&xx>B&&y<H-B&&xx<W-B)?Math.pow(Math.min(1,(v[i]-thr)/Math.max(.005,top-thr)*1.3+.15),.9):0}
  const o=x.createImageData(W,H),od=o.data;for(let i=0;i<n;i++){const al=a[i]*.92;od[i*4]=od[i*4+1]=od[i*4+2]=255;od[i*4+3]=al*230}
  x.putImageData(o,0,0);return c.toDataURL('image/png')}
+// ---- khung từ ảnh bằng nhận diện khuôn mặt: nét mảnh, gọn (mày, mắt, tròng, mũi, môi, viền mặt)
+let FSK=null;
+async function faceSketch(im){try{
+ if(!FSK){const m=await import(MPV+'/vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.3,minFacePresenceConfidence:.3});
+  let lm;try{lm=await m.FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){lm=await m.FaceLandmarker.createFromOptions(fs,opt('CPU'))}FSK={m,lm}}
+ const M=1000,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
+ const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(im,0,0,W,H);
+ // thử nhiều góc xoay (khách nằm nghiêng)
+ let P=null;for(const a of [0,-45,45,-90,90,180]){const D=Math.ceil(Math.hypot(W,H)),c=document.createElement('canvas');c.width=c.height=D;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,D,D);
+  x.translate(D/2,D/2);x.rotate(a*Math.PI/180);x.drawImage(src,-W/2,-H/2);const r=FSK.lm.detect(c);const L=r.faceLandmarks&&r.faceLandmarks[0];
+  if(L){const ca=Math.cos(-a*Math.PI/180),sa=Math.sin(-a*Math.PI/180);P=L.map(q=>{const u=q.x*D-D/2,v=q.y*D-D/2;return[u*ca-v*sa+W/2,u*sa+v*ca+H/2]});break}}
+ if(!P)return null;
+ const F=FSK.m.FaceLandmarker,chains=conns=>{const adj={};conns.forEach(({start:a,end:b})=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});const seen=new Set(),out=[];
+  Object.keys(adj).map(Number).forEach(s0=>{if(seen.has(s0))return;let s=s0;const ends=Object.keys(adj).map(Number).filter(n=>adj[n].length===1&&!seen.has(n));if(adj[s0].length!==1&&ends.length)return;
+   const ch=[s];seen.add(s);let cur=s,prev=-1;for(;;){const nx=(adj[cur]||[]).find(n=>n!==prev&&!seen.has(n));if(nx==null){if((adj[cur]||[]).includes(s)&&ch.length>2)ch.push(s);break}ch.push(nx);seen.add(nx);prev=cur;cur=nx}out.push(ch)});
+  Object.keys(adj).map(Number).forEach(s0=>{if(!seen.has(s0)){const ch=[s0];seen.add(s0);let cur=s0,prev=-1;for(;;){const nx=adj[cur].find(n=>n!==prev&&!seen.has(n));if(nx==null){if(adj[cur].includes(s0))ch.push(s0);break}ch.push(nx);seen.add(nx);prev=cur;cur=nx}out.push(ch)}});return out};
+ const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.lineCap=x.lineJoin='round';
+ const ew=Math.hypot(P[33][0]-P[133][0],P[33][1]-P[133][1]),lw=Math.max(1.2,ew/38);
+ const path=(pts,closed)=>{x.beginPath();if(pts.length<3){x.moveTo(...pts[0]);pts.slice(1).forEach(p=>x.lineTo(...p));return}
+  const n=pts.length,g=i=>pts[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];x.moveTo(...pts[0]);for(let i=0;i<(closed?n:n-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+   x.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1])}if(closed)x.closePath()};
+ const strokeAll=(list)=>{[['rgba(0,0,0,.35)',lw+1.6],['#fff',lw]].forEach(([col,w])=>{x.strokeStyle=col;x.lineWidth=w;list.forEach(([pts,cl])=>{path(pts,cl);x.stroke()})})};
+ const L2=[];const add=(conns)=>chains(conns).forEach(ch=>{const cl=ch.length>3&&ch[0]===ch[ch.length-1];const ids=cl?ch.slice(0,-1):ch;L2.push([ids.map(i=>P[i]),cl])});
+ [F.FACE_LANDMARKS_FACE_OVAL,F.FACE_LANDMARKS_LEFT_EYEBROW,F.FACE_LANDMARKS_RIGHT_EYEBROW,F.FACE_LANDMARKS_LEFT_EYE,F.FACE_LANDMARKS_RIGHT_EYE,F.FACE_LANDMARKS_LIPS].forEach(c=>c&&add(c));
+ // mũi: sống mũi nhẹ + cánh mũi
+ L2.push([[168,6,197,195].map(i=>P[i]),false]);L2.push([[129,98,97,2,326,327,358].map(i=>P[i]),false]);
+ strokeAll(L2);
+ // tròng đen
+ if(P.length>=478)[[468,469,471],[473,474,476]].forEach(([c0,a,b])=>{const r=(Math.hypot(P[a][0]-P[c0][0],P[a][1]-P[c0][1])+Math.hypot(P[b][0]-P[c0][0],P[b][1]-P[c0][1]))/2;
+  [['rgba(0,0,0,.35)',lw+1.6],['#fff',lw]].forEach(([col,w])=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(P[c0][0],P[c0][1],r,0,7);x.stroke()})});
+ return o.toDataURL('image/png')}catch(e){console.warn('faceSketch',e);return null}}
 const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*';
-mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const src=sketch(im);URL.revokeObjectURL(u);
+mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const tp=$('cTip');if(tp){tp.textContent='Đang vẽ khung từ ảnh…';tp.hidden=false}let src=await faceSketch(im);if(!src)src=sketch(im);URL.revokeObjectURL(u);
  const g={src,k:CAMK,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)};im.src=u;e.target.value=''};
 renderChips();
 const GIMG={};['front','q34','eye','closed','eyes2','half','lie','eye34'].forEach(n=>{const i=new Image();i.onload=()=>drawOv();i.src='guides/'+n+'.png';GIMG[n]=i});
@@ -1204,10 +1236,10 @@ function drawOv(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.wi
  if(guide==='none')return;
  const op=lineOp*(phase==='after'&&BA.before?.45:1);
  c.shadowColor='rgba(255,255,255,.45)';c.shadowBlur=3;
- if(/^u\d+$/.test(guide)){const u=UG[+guide.slice(1)];if(!u||!u.img.complete)return;c.shadowBlur=0;c.save();c.translate(W/2,H/2);c.scale(GT.s,GT.s);c.translate(-W/2,-H/2);
+ if(/^u\d+$/.test(guide)){const u=UG[+guide.slice(1)];if(!u||!u.img.complete)return;c.shadowBlur=0;c.save();c.translate(W/2,H/2);c.scale(GT.s*zoom,GT.s*zoom);c.translate(-W/2,-H/2);
   const im=u.img,k=Math.min(W/im.width,H/im.height);c.globalAlpha=Math.min(1,op*1.1);c.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);c.restore();return}
  const P=PRE[guide];if(!P)return;const im=GIMG[P.img];if(!im||!im.complete||!im.naturalWidth)return;c.shadowBlur=0;
- c.save();c.translate(W/2+GT.x+(P.dx||0)*W,H/2+GT.y+(P.dy||0)*H);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*((GT.f!==!!P.flip)?-1:1),GT.s);
+ c.save();c.translate(W/2+(GT.x+(P.dx||0)*W)*zoom,H/2+(GT.y+(P.dy||0)*H)*zoom);c.rotate((P.rot+GT.r)*Math.PI/180);c.scale(GT.s*zoom*((GT.f!==!!P.flip)?-1:1),GT.s*zoom);
  const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,k=Math.min(bw/im.width,bh/im.height)*(P.k||1);
  c.globalAlpha=Math.min(1,op*.9);c.drawImage(im,-im.width*k/2,-im.height*k/2,im.width*k,im.height*k);c.restore();
  c.shadowBlur=0}
@@ -1247,8 +1279,8 @@ function distCheck(){const camOn=!$('cam').hidden&&!shot&&stream&&vid.videoWidth
  if(!L){FL.miss++;FL.hist=[];if(FL.miss>4)distPill(FL.lastR>=.7?'Chụp cận · canh mắt khách trùng nét khung':'Chưa thấy mắt · lùi máy cho thấy cả mặt, rồi đưa lại gần từ từ','wait');return}FL.miss=0;
  const q=i=>[(L[i].x*D-D/2)/sc,(L[i].y*D-D/2)/sc];
  const eyes=[[33,133],[362,263]].map(([a,b])=>{const p=q(a),s=q(b);return{c:[(p[0]+s[0])/2,(p[1]+s[1])/2],w:Math.hypot(p[0]-s[0],p[1]-s[1])}});
- const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(bw/iw,bh/ih)*(P.k||1)*GT.s,f=(GT.f!==!!P.flip)?-1:1;
- const C=[W/2+GT.x+(P.dx||0)*W-W/2,H/2+GT.y+(P.dy||0)*H-H/2],cs=Math.cos(-th),sn=Math.sin(-th),Cr=[C[0]*cs-C[1]*sn,C[0]*sn+C[1]*cs];
+ const rw=Math.abs(Math.sin(P.rot*Math.PI/180))>.7,bw=rw?H:W,bh=rw?W:H,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(bw/iw,bh/ih)*(P.k||1)*GT.s*zoom,f=(GT.f!==!!P.flip)?-1:1;
+ const C=[(GT.x+(P.dx||0)*W)*zoom,(GT.y+(P.dy||0)*H)*zoom],cs=Math.cos(-th),sn=Math.sin(-th),Cr=[C[0]*cs-C[1]*sn,C[0]*sn+C[1]*cs];
  const ge=GEYE[P.img].map(([w,ex,ey])=>({w:w*k,c:[Cr[0]+f*(ex*iw/600-iw/2)*k,Cr[1]+(ey*ih/(P.img==='half'?1063:747)-ih/2)*k]}));
  const gw=Math.max(...ge.map(e=>e.w)),dw=Math.max(...eyes.map(e=>e.w));let dc,gc;
  if(ge.length>1){dc=[(eyes[0].c[0]+eyes[1].c[0])/2,(eyes[0].c[1]+eyes[1].c[1])/2];gc=[(ge[0].c[0]+ge[1].c[0])/2,(ge[0].c[1]+ge[1].c[1])/2]}
@@ -1344,7 +1376,7 @@ $('cDs').onclick=()=>{FL.on=!FL.on;try{localStorage.setItem('tnDist',FL.on?'1':'
 $('cDs').textContent='📏 Báo xa/gần: '+(FL.on?'Bật':'Tắt');$('cDs').classList.toggle('on',FL.on);
 $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTorch()};
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
-$('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
+$('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);drawOv();document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
 $('cGd').onclick=e=>{const sw=e.target.dataset&&e.target.dataset.sw;if(sw){if(sw!==CAMK){CAMK=sw;CHIPS=CAMK==='brow'?CH_B:CH_L;guide=CHIPS[0][0];resetGT&&resetGT();renderChips();setGuide(guide)}return}const g=e.target.dataset&&e.target.dataset.g;if(g==='mk'){mkIn.click();return}if(g){resetGT();setGuide(g)}};
 $('cDel').onclick=()=>{if(!/^u\d+$/.test(guide))return;if(!confirm('Xóa khung này?'))return;UG.splice(+guide.slice(1),1);saveUG();guide=CHIPS[0][0];renderChips();setGuide(guide)};
 $('cRot').onclick=()=>{GT.r+=45;drawOv()};$('cFlip').onclick=()=>{GT.f=!GT.f;drawOv()};$('cRst').onclick=()=>{resetGT();drawOv()};
