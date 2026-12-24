@@ -950,6 +950,10 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
 .cam .cflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}
 .cam .ctip{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(18,16,16,.6);padding:6px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #cTools{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start!important;scrollbar-width:none}#cTools::-webkit-scrollbar{display:none}#cTools .cic{flex:none;white-space:nowrap;padding:0 12px}
+.fed{position:absolute;inset:0;z-index:20;background:#121010;display:flex;flex-direction:column}.fedtop{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}.fedtop b{font-size:15px}
+.fed button{border:0;border-radius:999px;padding:9px 14px;background:rgba(255,255,255,.1);color:#f3e9e4;font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}.fed button.on,.fed button.pri{background:#f3e9e4;color:#2a1715}
+.fedwrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px}.fedwrap canvas{touch-action:none;border-radius:12px}.fedtip{text-align:center;font-size:12px;opacity:.75;padding:4px 10px}
+.fedbar{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 14px;scrollbar-width:none}
 .cam .cug{position:absolute;right:10px;top:46px;display:flex;flex-direction:column;gap:6px;z-index:3}.cam .cug[hidden]{display:none}.cam .cug button{border:0;border-radius:999px;padding:7px 12px;background:rgba(18,16,16,.7);color:#f3e9e4;font:600 12px inherit;font-family:inherit;cursor:pointer}.cam .cug button.ok{background:rgba(52,140,90,.9)}
 .cam .cdist{top:46px;white-space:normal;text-align:center;line-height:1.3;font-weight:600;transition:background .2s}.cam .cdist.warn{background:rgba(196,110,40,.85)}.cam .cdist.ok{background:rgba(52,140,90,.85)}.cam .cdist.wait{background:rgba(18,16,16,.5);font-weight:400}
 .cam .cerr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;background:#121010}
@@ -1221,9 +1225,41 @@ async function faceSketch(im){try{
  line([129,98,97,2,326,327,358],false,lw*.85);
  line([61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],true,lw);line([78,191,80,81,82,13,312,311,310,415,308],false,lw*.8);
  return o.toDataURL('image/png')}catch(e){console.warn('faceSketch',e);return null}}
+// ---- trình vẽ khung: tự vẽ nét mảnh trên ảnh (kèm nét gợi ý tự động có thể bật/tắt)
+function frameEditor(im,autoSrc,done){const M=1200,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
+ const ov=document.createElement('div');ov.className='fed';ov.innerHTML=`<div class="fedtop"><button id="feX">Huỷ</button><b>Vẽ khung trên ảnh</b><button id="feOK" class="pri">Xong</button></div>
+ <div class="fedwrap"><canvas id="feC"></canvas></div><div class="fedtip">Vẽ theo dáng mày, mắt, mi… bằng 1 ngón. Nét tự làm mượt.</div>
+ <div class="fedbar"><button id="fePen" class="on">✏️ Vẽ</button><button id="feEr">🧽 Xoá nét</button><button id="feAuto">${autoSrc?'✨ Nét gợi ý: Tắt':'✨ Không có gợi ý'}</button><button id="feUn">↶ Lùi</button><button id="feW">Nét mảnh</button></div>`;
+ $('cam').appendChild(ov);const cv=ov.querySelector('#feC'),wrap=ov.querySelector('.fedwrap');const ctx=cv.getContext('2d');
+ let strokes=[],cur=null,tool='pen',showAuto=false,thin=1,autoIm=null;const lwB=Math.max(1.2,W/420);
+ if(autoSrc){autoIm=new Image();autoIm.onload=draw;autoIm.src=autoSrc}
+ let sc=1,ox=0,oy=0;function fit(){const r=wrap.getBoundingClientRect();sc=Math.min(r.width/W,r.height/H);cv.width=Math.round(W*sc*devicePixelRatio);cv.height=Math.round(H*sc*devicePixelRatio);cv.style.width=W*sc+'px';cv.style.height=H*sc+'px';draw()}
+ const smooth=(c,pts)=>{c.beginPath();if(pts.length<2){c.arc(pts[0][0],pts[0][1],.5,0,7);return}const n=pts.length,g=i=>pts[Math.max(0,Math.min(n-1,i))];c.moveTo(pts[0][0],pts[0][1]);
+  for(let i=0;i<n-1;i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);c.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1])}};
+ const simp=pts=>{const out=[pts[0]];const tol=Math.max(2,W/300);for(const p of pts){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=tol)out.push(p)}if(out.length>1)out.push(pts[pts.length-1]);
+  // làm mượt thêm
+  return out.map((p,i)=>i==0||i==out.length-1?p:[(out[i-1][0]+2*p[0]+out[i+1][0])/4,(out[i-1][1]+2*p[1]+out[i+1][1])/4])};
+ const paintStrokes=(c,list)=>{c.lineCap=c.lineJoin='round';[['rgba(0,0,0,.3)',1.6],['#fff',0]].forEach(([col,add])=>{list.forEach(s=>{c.strokeStyle=col;c.lineWidth=s.w+add;smooth(c,s.p);c.stroke()})})};
+ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);const s=sc*devicePixelRatio;ctx.setTransform(s,0,0,s,0,0);ctx.globalAlpha=.55;ctx.drawImage(im,0,0,W,H);ctx.globalAlpha=1;
+  if(showAuto&&autoIm&&autoIm.complete)ctx.drawImage(autoIm,0,0,W,H);paintStrokes(ctx,cur?[...strokes,cur]:strokes)}
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/sc,(e.clientY-r.top)/sc]};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);
+  if(tool==='er'){const tol=Math.max(10,W/60);for(let i=strokes.length-1;i>=0;i--)if(strokes[i].p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<tol)){strokes.splice(i,1);draw();break}return}
+  cur={p:[p],w:lwB*thin};draw()});
+ cv.addEventListener('pointermove',e=>{if(!cur)return;cur.p.push(pos(e));draw()});
+ const up=()=>{if(!cur)return;cur.p=simp(cur.p);strokes.push(cur);cur=null;draw()};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const sel=t=>{tool=t;ov.querySelector('#fePen').classList.toggle('on',t==='pen');ov.querySelector('#feEr').classList.toggle('on',t==='er')};
+ ov.querySelector('#fePen').onclick=()=>sel('pen');ov.querySelector('#feEr').onclick=()=>sel('er');
+ ov.querySelector('#feUn').onclick=()=>{strokes.pop();draw()};
+ ov.querySelector('#feW').onclick=e=>{thin=thin===1?1.7:thin===1.7?.7:1;e.target.textContent=thin===1?'Nét mảnh':thin>1?'Nét vừa':'Nét rất mảnh'};
+ ov.querySelector('#feAuto').onclick=e=>{if(!autoIm)return;showAuto=!showAuto;e.target.textContent='✨ Nét gợi ý: '+(showAuto?'Bật':'Tắt');draw()};
+ ov.querySelector('#feX').onclick=()=>ov.remove();
+ ov.querySelector('#feOK').onclick=()=>{if(!strokes.length&&!(showAuto&&autoIm)){toast('Chưa có nét nào');return}const o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');
+  if(showAuto&&autoIm)c.drawImage(autoIm,0,0,W,H);paintStrokes(c,strokes);ov.remove();done(o.toDataURL('image/png'))};
+ requestAnimationFrame(fit);addEventListener('resize',fit,{once:true})}
 const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*';
-mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const tp=$('cTip');if(tp){tp.textContent='Đang vẽ khung từ ảnh…';tp.hidden=false}let src=await faceSketch(im);if(!src){src=sketch(im);toast('Không nhận ra rõ khuôn mặt nên khung vẽ thô. Chọn ảnh thấy rõ cả 2 mắt và mày để khung đẹp hơn')}URL.revokeObjectURL(u);
- const g={src,k:CAMK,img:new Image(),saved:false,name:''};g.img.onload=()=>drawOv();g.img.src=src;for(let i=UG.length-1;i>=0;i--)if(!UG[i].saved)UG.splice(i,1);UG.push(g);resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)};im.src=u;e.target.value=''};
+mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const tp=$('cTip');if(tp){tp.textContent='Đang vẽ khung từ ảnh…';tp.hidden=false}let auto=null;try{auto=await faceSketch(im)}catch(x){}if(tp)tp.textContent='';frameEditor(im,auto,src=>{URL.revokeObjectURL(u);
+ const g={src,k:CAMK,img:new Image(),saved:false,name:''};g.img.onload=()=>drawOv();g.img.src=src;for(let i=UG.length-1;i>=0;i--)if(!UG[i].saved)UG.splice(i,1);UG.push(g);resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)})};im.src=u;e.target.value=''};
 renderChips();
 const GIMG={};['front','q34','eye','closed','eyes2','half','lie','eye34'].forEach(n=>{const i=new Image();i.onload=()=>drawOv();i.src='guides/'+n+'.png';GIMG[n]=i});
 const PRE={
