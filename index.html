@@ -950,6 +950,7 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
 .cam .cflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}
 .cam .ctip{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(18,16,16,.6);padding:6px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #cTools{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start!important;scrollbar-width:none}#cTools::-webkit-scrollbar{display:none}#cTools .cic{flex:none;white-space:nowrap;padding:0 12px}
+.cam .cug{position:absolute;right:10px;top:46px;display:flex;flex-direction:column;gap:6px;z-index:3}.cam .cug[hidden]{display:none}.cam .cug button{border:0;border-radius:999px;padding:7px 12px;background:rgba(18,16,16,.7);color:#f3e9e4;font:600 12px inherit;font-family:inherit;cursor:pointer}.cam .cug button.ok{background:rgba(52,140,90,.9)}
 .cam .cdist{top:46px;white-space:normal;text-align:center;line-height:1.3;font-weight:600;transition:background .2s}.cam .cdist.warn{background:rgba(196,110,40,.85)}.cam .cdist.ok{background:rgba(52,140,90,.85)}.cam .cdist.wait{background:rgba(18,16,16,.5);font-weight:400}
 .cam .cerr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;background:#121010}
 .cam .czoom[hidden]{display:none}.cam .czoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(18,16,16,.55);padding:5px;border-radius:999px}
@@ -991,7 +992,7 @@ SB.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh();
   <img class="cghost" id="cGhost" alt="" hidden>
   <img class="cshot" id="cShot" alt="" hidden>
   <canvas class="cov" id="cOv"></canvas>
-  <div class="ctip" id="cTip"></div><div class="ctip cdist" id="cDist" hidden></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
+  <div class="ctip" id="cTip"></div><div class="cug" id="cUG" hidden><button id="ugSave">💾 Lưu khung</button><button id="ugName">✏️ Đặt tên</button><button id="ugDel">🗑 Xoá</button></div><div class="ctip cdist" id="cDist" hidden></div><div class="ctip" id="cHint" style="top:auto;bottom:62px;font-size:11.5px;opacity:.85">Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to</div>
   <div class="cgh" id="cGhB" hidden><span>Ảnh<br>trước</span><input type="range" id="cGhR" min="0" max="80" value="40"><span id="cGhV">40%</span></div>
   <div class="czoom" id="cZm"><button data-z="1" class="on">1</button><button data-z="1.5">1.5</button><button data-z="2">2</button><button data-z="2.5">2.5</button></div>
   <div class="ccount" id="cCnt"></div>
@@ -1022,7 +1023,7 @@ const TIPS={front:'Mặt khách nhìn thẳng, trùng nét vẽ',none:'Giữ má
  l5:'Khách nằm · chụp sát mắt góc nghiêng',l6:'Khách nằm nghiêng mặt, xõa tóc',l7:'Đứng phía đầu khách · chụp sát 2 mắt'};
 const TIP2='';
 function tip(){$('cTip').textContent=phase==='after'&&BA.before?'AFTER: khớp mặt khách với ảnh BEFORE mờ':(TIPS[guide]||'Khung vẽ từ ảnh của chị: đặt khách trùng nét')+(guide!=='none'?TIP2:'')}
-function setGuide(g){guide=g;try{FL.lastR=0;FL.hist=[];FL.miss=0}catch(e){}const hn=document.getElementById('cHint');if(hn)hn.textContent=/^u\d+$/.test(g)?'Dùng 2 ngón để thu nhỏ / phóng to khung':'Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to';document.querySelectorAll('#cGd button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
+function setGuide(g){guide=g;try{ugBar()}catch(e){}try{FL.lastR=0;FL.hist=[];FL.miss=0}catch(e){}const hn=document.getElementById('cHint');if(hn)hn.textContent=/^u\d+$/.test(g)?'Dùng 2 ngón để thu nhỏ / phóng to khung':'Kéo 1 ngón để dời khung · 2 ngón để xoay, phóng to';document.querySelectorAll('#cGd button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g));tip();drawOv()}
 function bz(p0,p1,p2,p3,t){const u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]}
 function brush(c,P,wmax,prof,a){const N=36,L=[],R=[];for(let i=0;i<=N;i++){const t=i/N,p=bz(...P,t),q=bz(...P,Math.min(1,t+.01)),r=bz(...P,Math.max(0,t-.01));
  let dx=q[0]-r[0],dy=q[1]-r[1],d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;const w=wmax*prof(t)/2;L.push([p[0]-dy*w,p[1]+dx*w]);R.push([p[0]+dy*w,p[1]-dx*w])}
@@ -1140,10 +1141,10 @@ let CAMK=KIND==='brow'?'brow':'lash';const CH_B=[['b1','Mẫu 1 · Cận mày, m
 let CHIPS=CAMK==='brow'?CH_B:CH_L;
 // ---- khung tự tạo từ ảnh (nét tự nhiên)
 let UG=[];try{UG=JSON.parse(localStorage.getItem('tnGuides')||'[]')}catch(e){}
-UG.forEach(u=>{u.img=new Image();u.img.onload=()=>drawOv();u.img.src=u.src});
-function saveUG(){try{localStorage.setItem('tnGuides',JSON.stringify(UG.map(u=>({src:u.src,k:u.k}))))}catch(e){toast&&toast('Máy hết chỗ lưu khung, xóa bớt khung cũ')}}
+UG.forEach(u=>{if(u.saved==null)u.saved=true;u.img=new Image();u.img.onload=()=>drawOv();u.img.src=u.src});
+function saveUG(){try{localStorage.setItem('tnGuides',JSON.stringify(UG.filter(u=>u.saved).map(u=>({src:u.src,k:u.k,name:u.name||'',saved:true}))))}catch(e){toast&&toast('Máy hết chỗ lưu khung, xóa bớt khung cũ')}}
 function renderChips(){document.getElementById('cGd').innerHTML=`<button data-sw="lash" class="${CAMK!=='brow'?'on':''}">Mi</button><button data-sw="brow" class="${CAMK==='brow'?'on':''}">Mày</button><span style="flex:none;width:1px;background:rgba(255,255,255,.25);margin:4px 2px"></span>`+CHIPS.map(([g,n])=>`<button data-g="${g}">${n}</button>`).join('')+
- UG.map((u,i)=>`<button data-g="u${i}">✏️ Khung của tôi ${i+1}</button>`).join('')+`<button data-g="mk" style="border-style:dashed">＋ Tạo khung từ ảnh</button>`;
+ UG.map((u,i)=>`<button data-g="u${i}">${u.saved?'⭐':'✏️'} ${u.name||('Khung '+(i+1))}${u.saved?'':' · chưa lưu'}</button>`).join('')+`<button data-g="mk" style="border-style:dashed">＋ Tạo khung từ ảnh</button>`;
  document.querySelectorAll('#cGd button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===guide))}
 function boxBlur(a,W,H,r){const t=new Float32Array(a.length);for(let pass=0;pass<3;pass++){
  for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=s/(2*r+1);s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
@@ -1196,7 +1197,7 @@ async function faceSketch(im){try{
  return o.toDataURL('image/png')}catch(e){console.warn('faceSketch',e);return null}}
 const mkIn=document.createElement('input');mkIn.type='file';mkIn.accept='image/*';
 mkIn.onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const tp=$('cTip');if(tp){tp.textContent='Đang vẽ khung từ ảnh…';tp.hidden=false}let src=await faceSketch(im);if(!src)src=sketch(im);URL.revokeObjectURL(u);
- const g={src,k:CAMK,img:new Image()};g.img.onload=()=>drawOv();g.img.src=src;UG.push(g);if(UG.length>6)UG.shift();saveUG();resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)};im.src=u;e.target.value=''};
+ const g={src,k:CAMK,img:new Image(),saved:false,name:''};g.img.onload=()=>drawOv();g.img.src=src;for(let i=UG.length-1;i>=0;i--)if(!UG[i].saved)UG.splice(i,1);UG.push(g);resetGT();guide='u'+(UG.length-1);renderChips();setGuide(guide)};im.src=u;e.target.value=''};
 renderChips();
 const GIMG={};['front','q34','eye','closed','eyes2','half','lie','eye34'].forEach(n=>{const i=new Image();i.onload=()=>drawOv();i.src='guides/'+n+'.png';GIMG[n]=i});
 const PRE={
@@ -1378,6 +1379,12 @@ $('cFl').onclick=()=>{flash=!flash;$('cFl').classList.toggle('on',flash);applyTo
 $('cOp').onclick=()=>{lineOp=lineOp===1?.6:lineOp===.6?.3:1;$('cOp').textContent='Nét '+Math.round(lineOp*100)+'%';$('cOp').classList.toggle('on',lineOp<1);drawOv()};
 $('cZm').onclick=e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;zoom=+z;vid.style.setProperty('--z',zoom);drawOv();document.querySelectorAll('#cZm button').forEach(b=>b.classList.toggle('on',b.dataset.z===z))};
 $('cGd').onclick=e=>{const sw=e.target.dataset&&e.target.dataset.sw;if(sw){if(sw!==CAMK){CAMK=sw;CHIPS=CAMK==='brow'?CH_B:CH_L;guide=CHIPS[0][0];resetGT&&resetGT();renderChips();setGuide(guide)}return}const g=e.target.dataset&&e.target.dataset.g;if(g==='mk'){mkIn.click();return}if(g){resetGT();setGuide(g)}};
+function ugBar(){const b=$('cUG');if(!b)return;const m=/^u(\d+)$/.exec(guide);if(!m||!UG[+m[1]]){b.hidden=true;return}const u=UG[+m[1]];b.hidden=false;
+ const sv=$('ugSave');sv.textContent=u.saved?'✓ Đã lưu':'💾 Lưu khung';sv.classList.toggle('ok',!!u.saved)}
+$('ugSave').onclick=()=>{const m=/^u(\d+)$/.exec(guide);if(!m)return;const u=UG[+m[1]];if(u.saved)return;if(UG.filter(x=>x.saved).length>=12){toast('Đã lưu tối đa 12 khung, xoá bớt khung cũ');return}
+ const n=prompt('Đặt tên cho khung (có thể bỏ trống):',u.name||'');if(n===null)return;u.name=(n||'').trim().slice(0,30);u.saved=true;saveUG();renderChips();setGuide(guide);toast('Đã lưu khung')};
+$('ugName').onclick=()=>{const m=/^u(\d+)$/.exec(guide);if(!m)return;const u=UG[+m[1]];const n=prompt('Tên khung:',u.name||'');if(n===null)return;u.name=n.trim().slice(0,30);saveUG();renderChips();setGuide(guide)};
+$('ugDel').onclick=()=>{const m=/^u(\d+)$/.exec(guide);if(!m)return;if(!confirm('Xoá khung này?'))return;UG.splice(+m[1],1);saveUG();guide=CHIPS[0][0];renderChips();setGuide(guide)};
 $('cDel').onclick=()=>{if(!/^u\d+$/.test(guide))return;if(!confirm('Xóa khung này?'))return;UG.splice(+guide.slice(1),1);saveUG();guide=CHIPS[0][0];renderChips();setGuide(guide)};
 $('cRot').onclick=()=>{GT.r+=45;drawOv()};$('cFlip').onclick=()=>{GT.f=!GT.f;drawOv()};$('cRst').onclick=()=>{resetGT();drawOv()};
 $('cGhR').oninput=e=>{$('cGhost').style.opacity=e.target.value/100;$('cGhV').textContent=e.target.value+'%'};
