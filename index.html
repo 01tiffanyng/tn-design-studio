@@ -1188,7 +1188,7 @@ async function faceSketch(im){try{
  const L2=[];const add=(conns)=>chains(conns).forEach(ch=>{const cl=ch.length>3&&ch[0]===ch[ch.length-1];const ids=cl?ch.slice(0,-1):ch;L2.push([ids.map(i=>P[i]),cl])});
  [F.FACE_LANDMARKS_FACE_OVAL,F.FACE_LANDMARKS_LEFT_EYEBROW,F.FACE_LANDMARKS_RIGHT_EYEBROW,F.FACE_LANDMARKS_LEFT_EYE,F.FACE_LANDMARKS_RIGHT_EYE,F.FACE_LANDMARKS_LIPS].forEach(c=>c&&add(c));
  // mũi: sống mũi nhẹ + cánh mũi
- L2.push([[168,6,197,195].map(i=>P[i]),false]);L2.push([[129,98,97,2,326,327,358].map(i=>P[i]),false]);
+ L2.push([[129,98,97,2,326,327,358].map(i=>P[i]),false]);
  strokeAll(L2);
  // tròng đen
  if(P.length>=478)[[468,469,471],[473,474,476]].forEach(([c0,a,b])=>{const r=(Math.hypot(P[a][0]-P[c0][0],P[a][1]-P[c0][1])+Math.hypot(P[b][0]-P[c0][0],P[b][1]-P[c0][1]))/2;
