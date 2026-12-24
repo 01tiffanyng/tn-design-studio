@@ -1448,7 +1448,10 @@ $('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment')
 try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>window.APPV='34';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
+navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rel&&!document.querySelector('.cam:not([hidden])')){rel=true;location.reload()}had=true})}
+addEventListener('load',()=>{const sd=document.getElementById('side');if(sd){const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.5;padding:14px 4px';v.textContent='Phiên bản '+window.APPV;sd.appendChild(v)}})</script>
 <script>
 // ---- TN Learning Center: bài học cơ bản trước, chuyên sâu sau
 (()=>{const LS='tnLearn';const done=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}},save=d=>{try{localStorage.setItem(LS,JSON.stringify(d))}catch(e){}};
