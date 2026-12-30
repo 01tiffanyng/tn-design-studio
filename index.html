@@ -151,7 +151,9 @@ const zInterp=(z,t)=>{const x=(Math.max(.1,Math.min(.9,t))-.1)/.2,i=Math.min(3,M
 let MMT=0;const LASH={zones:[8,9,10,11,11],showMM:false,stamp:0,tech:'classic',map:'natural',curl:'C',len:11,dens:1,thick:1,color:'#141010',lower:false};
 const TECH=[['classic','Classic'],['hybrid','Hybrid'],['v3','Volume'],['v5','Mega volume'],];
 const MAPZ={natural:[8,9,10,11,11],doll:[9,11,12,11,9],cat:[8,9,10,12,13],squirrel:[8,9,11,12,10],open:[9,11,12,12,10]};
-const MAPS=[['natural','Tự nhiên'],['doll','Doll eye'],['cat','Cat eye'],['squirrel','Squirrel'],['open','Open eye']];
+const MAPS=[['natural','Tự nhiên'],['open','Open eye'],['squirrel','Squirrel'],['cat','Cat eye']];
+// Mi Classic: mỗi mapping dùng đúng nét vẽ Procreate của Tiffany (độ cong gốc C/CC)
+const MAPST={natural:0,open:1,doll:1,squirrel:2};
 const CURLS=['C','CC','D','L','M'];
 const LCOL=[['#141010','Đen'],['#2e2320','Đen nâu'],['#4a2c1d','Nâu']];
 const BROW={shape:'soft',style:'ombre',color:'#5b4236',op:.75,thick:1,sync:true};
@@ -596,7 +598,7 @@ $('bSave').onclick=()=>{if(!img)return;const oc=document.createElement('canvas')
  oc.toBlob(b=>saveFile(b,(KIND==='lash'?'thiet-ke-mi':KIND==='liner'?'thiet-ke-eyeliner':'thiet-ke-chan-may')+'.jpg'),'image/jpeg',.92)};
 
 // ---------- thư viện mẫu
-const TPL_LASH=[["Classic tự nhiên", {"stamp": 0, "len": 11}], ["Open eye", {"stamp": 1, "len": 11}, 1], ["Squirrel", {"stamp": 2, "len": 11}, 1], ["Volume", {"stamp": 4, "len": 11}]];
+const TPL_LASH=[["Classic", {"stamp": 0, "len": 11, "tech": "classic", "map": "natural"}], ["Volume", {"stamp": 4, "len": 11, "tech": "v3"}]];
 const TPL_BROW=[['Ombre',{shape:'soft',style:'ombre',color:'#5b4236',op:.75,thick:1}],['Hybrid',{shape:'soft',style:'hybrid',color:'#5b4236',op:.75,thick:1}],['Hairstroke',{shape:'soft',style:'hair',color:'#2c2220',op:.8,thick:1}],
  ['Ngang Powder',{shape:'straight',style:'powder',color:'#6f4e3d',op:.7,thick:1},1],['Cong cao Hairstroke',{shape:'arch',style:'hair',color:'#3f2c24',op:.85,thick:1},1],
  ['Mày mảnh',{shape:'arch',style:'ombre',color:'#3f2c24',op:.8,thick:.75},1],['Mày ngang dày kiểu Hàn',{shape:'straight',style:'hybrid',color:'#5b4236',op:.7,thick:1.3},1]];
@@ -786,7 +788,7 @@ function panel(){_lk();const p=$('panel');
  if($('cG'))$('cG').onchange=e=>{G.show=e.target.checked;redraw()};if($('cGh'))$('cGh').onchange=e=>{G.ghost=e.target.checked;redraw()};
  bindBrush();bindTN();
  p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,f=b.dataset.fn;if(locked(f,v)){toast(PROMSG);return}
-  ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;LASH.stamp=null},map:()=>{LASH.map=v;LASH.stamp=null;if(MAPZ[v])LASH.zones=[...MAPZ[v]]},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},tnb:()=>{TB.kind=v;TB.on=true;BR.on=false;editPts=false;ptsBtn()},tnc:()=>{TB.color=v;TB.on=true;BR.on=false},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
+  ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;if(v==='classic'&&MAPST[LASH.map]!=null){LASH.stamp=MAPST[LASH.map];LASH.zones=[...ZDEF[LASH.stamp]]}else LASH.stamp=null},map:()=>{LASH.map=v;if(LASH.tech==='classic'&&MAPST[v]!=null){LASH.stamp=MAPST[v];LASH.zones=[...ZDEF[LASH.stamp]]}else{LASH.stamp=null;if(MAPZ[v])LASH.zones=[...MAPZ[v]]}},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},tnb:()=>{TB.kind=v;TB.on=true;BR.on=false;editPts=false;ptsBtn()},tnc:()=>{TB.color=v;TB.on=true;BR.on=false},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
  const bind=(id,fn,fmt)=>{const i=$(id);if(i)i.oninput=()=>{fn(+i.value);$(id+'V').textContent=fmt(+i.value);redraw()}};
  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{MMT=Date.now()+2500;clearTimeout(window._mmt);window._mmt=setTimeout(redraw,2600);const d=+b.dataset.d,cl=v=>Math.max(5,Math.min(18,Math.round(v+d)));if(b.dataset.z==='all')LASH.zones=LASH.zones.map(cl);else LASH.zones[+b.dataset.z]=cl(LASH.zones[+b.dataset.z]);panel();redraw()});
  if($('cMM'))$('cMM').onchange=e=>{LASH.showMM=e.target.checked;redraw()};bind('rDens',v=>LASH.dens=v,v=>Math.round(v*100)+'%');bind('rThk',v=>LASH.thick=v,v=>Math.round(v*100)+'%');
@@ -1466,7 +1468,7 @@ $('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment')
 try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
-<script>window.APPV='37';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
+<script>window.APPV='38';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
 navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rel&&!document.querySelector('.cam:not([hidden])')){rel=true;location.reload()}had=true})}
 addEventListener('load',()=>{const sd=document.getElementById('side');if(sd){const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.5;padding:14px 4px';v.textContent='Phiên bản '+window.APPV;sd.appendChild(v)}})</script>
