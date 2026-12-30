@@ -459,12 +459,15 @@ function gDrag(d,p){const q=toL(p);if(G&&/^(t5|O$|rot)/.test(d.k||''))G.t5dirty=
  else if(d.k==='arm'){const dl=sub(q,d.q0),sg=d.q0[0]<0?-1:1;['a','m','b'].forEach(k=>G.arcs[d.i][k]=[d.o[k][0]+dl[0]*sg,d.o[k][1]+dl[1]]);G.sel='ar'+d.i}}
 function label(c,t,x,y,sc){c.save();c.font=`600 ${12/sc}px "Be Vietnam Pro"`;const w=c.measureText(t).width;c.fillStyle='rgba(42,23,21,.75)';
  c.fillRect(x-3/sc,y-10/sc,w+6/sc,16/sc);c.fillStyle='#fff';c.fillText(t,x,y+2/sc);c.restore()}
+function mvIcon(c,p,s,on){const R=15/s;c.save();c.translate(p[0],p[1]);c.beginPath();c.arc(0,0,R,0,7);c.fillStyle=on?'#f0a3bb':'rgba(90,34,56,.88)';c.fill();c.lineWidth=1.5/s;c.strokeStyle='#fff';c.stroke();
+ c.strokeStyle='#fff';c.fillStyle='#fff';c.lineWidth=1.6/s;const a=R*.62,h=R*.24;c.beginPath();c.moveTo(-a,0);c.lineTo(a,0);c.moveTo(0,-a);c.lineTo(0,a);c.stroke();
+ [[1,0],[-1,0],[0,1],[0,-1]].forEach(([x,y])=>{c.beginPath();c.moveTo(x*a+y*0,y*a);c.lineTo(x*(a-h)-y*h,y*(a-h)+x*h);c.lineTo(x*(a-h)+y*h,y*(a-h)-x*h);c.closePath();c.fill()});c.restore()}
 function handles(){const H=[];
  if(mode==='measure'&&msub==='lines')return H;
  if(mode==='measure'){H.push(['hair',L.hair,'Chân tóc'],['glab',L.glab,'Giữa 2 mày'],['nose',L.nose,'Chân mũi'],['chin',L.chin,'Cằm']);if(KIND==='brow'){ensureScheme();H.push(['l2',L.l2,'2 · Chân đầu mày'],['l3',L.l3,'3 · Độ dày đầu mày'],['l4',L.l4,'4 · Cao đỉnh mày'],['X',L.X,'Điểm giao'])}
   SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,'Khóe trong'],[s+'.out',E.out,'Đuôi mắt'],[s+'.iris',E.iris,'Tâm tròng đen'],[s+'.wing',E.wing,'7 · Cánh mũi']);if(KIND==='brow')H.push([s+'.n5',E.n5,'5 · Mép trong lỗ mũi'],[s+'.iO',E.iO,'Mép ngoài tròng đen'],[s+'.mouth',E.mouth,'6 · Khóe miệng'])})}
- else if(EYEK)SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,''],[s+'.out',E.out,''],[s+'.lid',E.lid,''])});
- else{ensureBrows();SIDES.forEach(s=>{const b=brows[s];H.push(['b.'+s+'.h',b.h,'Đầu'],['b.'+s+'.a',b.a,'Đỉnh'],['b.'+s+'.t',b.t,'Đuôi'])})}
+ else if(EYEK)SIDES.forEach(s=>{const E=L[s];H.push([s+'.in',E.in,''],[s+'.out',E.out,''],[s+'.lid',E.lid,''],[s+'.mv',mvPos(s+'.mv'),'mv'])});
+ else{ensureBrows();SIDES.forEach(s=>{const b=brows[s];H.push(['b.'+s+'.h',b.h,'Đầu'],['b.'+s+'.a',b.a,'Đỉnh'],['b.'+s+'.t',b.t,'Đuôi'],['b.'+s+'.mv',mvPos('b.'+s+'.mv'),'mv'])})}
  return H}
 function clampV(){if(!img)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const f=Math.min(W/IW,H/IH)*.96;
  if(view.s<f)view.s=f;if(view.s>f*12)view.s=f*12;const iw=IW*view.s,ih=IH*view.s;
@@ -489,7 +492,7 @@ function draw(){clampV();const W=cv.clientWidth,Hh=cv.clientHeight;dpr=devicePix
  mmLabels(ctx,view.s);
  if(G&&(mode==='measure'&&msub==='lines'||G.show&&showPts))gLines(ctx,view.s,mode==='measure'&&msub==='lines'&&showPts&&!split);
  else if(G&&mode!=='measure')gGhost(ctx,view.s);
- if((mode==='measure'?showPts:editPts)&&!split){handles().forEach(([k,p,t])=>{const r=DOT/view.s,on=drag&&drag.k===k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.lineWidth=1.5/view.s;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.stroke();ctx.lineWidth=.8/view.s;ctx.strokeStyle=on?'#f0a3bb':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],Math.max(.6,DOT*.16)/view.s,0,7);ctx.fillStyle=on?'#f0a3bb':'#c2335f';ctx.fill();
+ if((mode==='measure'?showPts:editPts)&&!split){handles().forEach(([k,p,t])=>{const r=DOT/view.s,on=drag&&drag.k===k;if(t==='mv'){mvIcon(ctx,p,view.s,on);return}ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.lineWidth=1.5/view.s;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.stroke();ctx.lineWidth=.8/view.s;ctx.strokeStyle=on?'#f0a3bb':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],Math.max(.6,DOT*.16)/view.s,0,7);ctx.fillStyle=on?'#f0a3bb':'#c2335f';ctx.fill();
   if(t&&mode==='measure')label(ctx,t,p[0]+(DOT+6)/view.s,p[1]-(DOT+3)/view.s,view.s)})}
  if(split){ctx.setTransform(dpr,0,0,dpr,0,0);const x=splitX*W;ctx.fillStyle='#fff';ctx.fillRect(x-1.5,0,3,Hh);ctx.beginPath();ctx.arc(x,Hh/2,16,0,7);ctx.fill();
   ctx.fillStyle='#5a2238';ctx.font='600 13px "Be Vietnam Pro"';ctx.textAlign='center';ctx.fillText('⇆',x,Hh/2+5);
@@ -517,8 +520,15 @@ function pickColor(p){const c=document.createElement('canvas');c.width=c.height=
 function applyFine(){if(!ORIG)return;const c=document.createElement('canvas');c.width=IW;c.height=IH;const x=c.getContext('2d');x.fillStyle='#e9dcd7';x.fillRect(0,0,IW,IH);
  x.translate(IW/2,IH/2);x.rotate(fineAng*Math.PI/180);const k=1+Math.abs(Math.sin(fineAng*Math.PI/180))*.25;x.scale(k,k);x.drawImage(ORIG,-IW/2,-IH/2);img=c;LY=null;redraw()}
 const toImg=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.x)/view.s,(e.clientY-r.top-view.y)/view.s]};
-function getP(k){const a=k.split('.');if(a[0]==='b')return brows[a[1]][a[2]];if(a.length===1)return L[k];return L[a[0]][a[1]]}
-function setP(k,v){const a=k.split('.');
+// Bút kéo nguyên mi / nguyên chân mày: tay cầm ✥ dưới mắt (dưới chân mày), hoặc chạm vào thân mi rồi kéo
+function mvPos(k){const a=k.split('.');if(a[0]==='b'){const b=brows[a[1]],c=mul(add(add(b.h,b.a),b.t),1/3),w=dist(b.h,b.t);return add(c,[0,w*.3])}
+ const E=L[a[0]],ew=dist(E.in,E.out),m=mul(add(E.in,E.out),.5);return add(m,[0,ew*.42])}
+function mvAll(k,d){const a=k.split('.');if(a[0]==='b'){const b=brows[a[1]];['h','a','t'].forEach(q=>{if(b[q])b[q]=add(b[q],d)});return}
+ const E=L[a[0]];['in','lid','out'].forEach(q=>E[q]=add(E[q],d))}
+function hitSide(p){if(EYEK){return SIDES.find(s=>{const E=L[s],cc=ctrlThrough(E.in,E.lid,E.out),ew=dist(E.in,E.out);for(let t=0;t<=1;t+=.05){const u=qpt(E.in,cc,E.out,t);if(dist(p,u)<ew*.35&&p[1]<u[1]+ew*.1)return true}return false})}
+ ensureBrows();const s=SIDES.find(s=>browGeom(brows[s],s).some(q=>dist(p,q.p)<Math.max(q.w,20/view.s)));return s?'b.'+s:null}
+function getP(k){if(k.endsWith('.mv'))return mvPos(k);const a=k.split('.');if(a[0]==='b')return brows[a[1]][a[2]];if(a.length===1)return L[k];return L[a[0]][a[1]]}
+function setP(k,v){if(k.endsWith('.mv')){mvAll(k,sub(v,mvPos(k)));return}const a=k.split('.');
  if(a[0]==='b'){const sd=a[1],o=sd==='R'?'Lf':'R';const old=brows[sd][a[2]];brows[sd][a[2]]=v;
   if(BROW.sync){const A=AX(),q=toA(v,A);brows[o][a[2]]=frA([-q[0],q[1]],A)}return}
  if(a.length===1){const d=sub(v,L[k]);L[k]=v;if(k==='glab'&&0)return;return}
@@ -534,6 +544,7 @@ cv.addEventListener('pointerdown',e=>{if(!img)return;cv.setPointerCapture(e.poin
   curStroke={pts:[p],color:BR.color,size:BR.size/view.s,op:BR.op,erase:BR.erase};drag={k:'brush'};redraw();return}
  let best=null,bd=22/view.s;
  if((mode==='measure'?showPts:editPts)&&!split)handles().forEach(([k,q])=>{const d=dist(p,q);if(d<bd){bd=d;best=k}});
+ if(!best&&mode==='design'&&editPts&&!split&&!BR.on){const sd=hitSide(p);if(sd){const k=sd+'.mv';drag={k,off:sub(getP(k),p)};redraw();return}}
  if(!best&&mode==='design'&&!split){const on=hitDesign(p);if(on!==editPts){editPts=on;ptsBtn();redraw();if(on)return}}
  if(!best&&mode==='measure'&&msub==='lines'&&showPts&&!split){const g=gHit(p);if(g){drag={k:'g',g};gDrag(g,p);redraw();return}if(G)G.sel=null}
  drag=best?{k:best,off:sub(getP(best),p)}:(e.pointerType==='touch'&&mode==='measure'?null:{k:'pan',x:e.clientX,y:e.clientY,v:{...view}});redraw()});
@@ -1455,7 +1466,7 @@ $('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment')
 try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
-<script>window.APPV='35';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
+<script>window.APPV='36';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
 navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rel&&!document.querySelector('.cam:not([hidden])')){rel=true;location.reload()}had=true})}
 addEventListener('load',()=>{const sd=document.getElementById('side');if(sd){const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.5;padding:14px 4px';v.textContent='Phiên bản '+window.APPV;sd.appendChild(v)}})</script>
