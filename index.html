@@ -227,9 +227,9 @@ let GLX=null;
 function glInit(){if(GLX!==null)return GLX;try{const cv=document.createElement('canvas');const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});if(!gl)return GLX=false;
  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;attribute vec2 t;uniform vec2 R;varying vec2 v;void main(){v=t;gl_Position=vec4(a.x/R.x*2.-1.,1.-a.y/R.y*2.,0,1);}'));
- gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D S;uniform vec3 C;void main(){float al=texture2D(S,v).a;gl_FragColor=vec4(C*al,al);}'));
+ gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D S;uniform vec3 C;uniform float TH,DN;uniform vec2 TX;float A(vec2 p){float a=texture2D(S,p).a;if(TH>1.){float r=(TH-1.)*7.;a=max(a,.9*max(max(texture2D(S,p+vec2(r,0.)*TX).a,texture2D(S,p-vec2(r,0.)*TX).a),max(texture2D(S,p+vec2(0.,r)*TX).a,texture2D(S,p-vec2(0.,r)*TX).a)));}else{a=smoothstep((1.-TH)*1.3,1.,a);}return a;}void main(){float al=A(v);if(DN>1.){al=max(al,A(v+vec2(19.,5.)*TX)*min(1.,(DN-1.)*2.5));if(DN>1.2)al=max(al,A(v+vec2(-11.,-3.)*TX)*min(1.,(DN-1.2)*3.3));}else{al*=mix(.4,1.,clamp((DN-.6)/.4,0.,1.));}gl_FragColor=vec4(C*al,al);}'));
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw 'link';gl.useProgram(p);
- GLX={cv,gl,p,buf:gl.createBuffer(),la:gl.getAttribLocation(p,'a'),lt:gl.getAttribLocation(p,'t'),uR:gl.getUniformLocation(p,'R'),uC:gl.getUniformLocation(p,'C'),tex:{}}}catch(e){console.warn('webgl',e);GLX=false}return GLX}
+ GLX={cv,gl,p,buf:gl.createBuffer(),la:gl.getAttribLocation(p,'a'),lt:gl.getAttribLocation(p,'t'),uR:gl.getUniformLocation(p,'R'),uC:gl.getUniformLocation(p,'C'),uTH:gl.getUniformLocation(p,'TH'),uDN:gl.getUniformLocation(p,'DN'),uTX:gl.getUniformLocation(p,'TX'),tex:{}}}catch(e){console.warn('webgl',e);GLX=false}return GLX}
 function glTex(g,t){const k=STAMPS.indexOf(t);if(g.tex[k])return g.tex[k];if(!t.img.naturalWidth)return null;const gl=g.gl;
  const P=n=>{let q=1;while(q<n)q*=2;return q},W=P(t.w),H=P(t.h),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(t.img,0,0);
  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
@@ -258,7 +258,7 @@ function glLashes(lc,m,cw,ch){const t=STAMPS[LASH.stamp];if(!t||!t.img.naturalWi
  gl.viewport(0,0,cw,ch);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  gl.bindBuffer(gl.ARRAY_BUFFER,g.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(g.la);gl.vertexAttribPointer(g.la,2,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(g.lt);gl.vertexAttribPointer(g.lt,2,gl.FLOAT,false,16,8);
- gl.bindTexture(gl.TEXTURE_2D,tx.tx);gl.uniform2f(g.uR,cw,ch);const h=LASH.color.replace('#','');gl.uniform3f(g.uC,parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255);
+ gl.bindTexture(gl.TEXTURE_2D,tx.tx);gl.uniform2f(g.uR,cw,ch);gl.uniform1f(g.uTH,LASH.thick||1);gl.uniform1f(g.uDN,LASH.dens||1);gl.uniform2f(g.uTX,1/tx.W,1/tx.H);const h=LASH.color.replace('#','');gl.uniform3f(g.uC,parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255);
  gl.drawArrays(gl.TRIANGLES,0,V.length/4);lc.save();lc.setTransform(1,0,0,1,0,0);lc.drawImage(g.cv,0,0);lc.restore();return true}
 function renderLashes(c,side){if(LASH.stamp!=null&&STAMPS[LASH.stamp]){renderStamp(c,side);return}const E=L[side];const p0=E.in,p2=E.out,cc=ctrlThrough(p0,E.lid,p2);
  const ew=dist(p0,p2),px=ew/30; // ~30mm bề ngang mắt
@@ -1466,7 +1466,7 @@ $('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment')
 try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
-<script>window.APPV='36';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
+<script>window.APPV='37';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
 navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rel&&!document.querySelector('.cam:not([hidden])')){rel=true;location.reload()}had=true})}
 addEventListener('load',()=>{const sd=document.getElementById('side');if(sd){const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.5;padding:14px 4px';v.textContent='Phiên bản '+window.APPV;sd.appendChild(v)}})</script>
