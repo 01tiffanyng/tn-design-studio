@@ -398,6 +398,11 @@ function guides(c,sc){const lw=.8/sc;c.save();c.lineWidth=lw;c.font=`${12/sc}px 
     seg(X,r.T,'rgba(255,255,255,.75)',1);
     c.lineWidth=lw*1.6;seg([r.x5,y2],[r.x5,y3],'#141010');seg([r.x5,y3],r.P4,'#141010');seg(r.P4,r.T,'#141010');seg([r.x5,y2],r.T,'#141010');c.lineWidth=lw})}}
  c.restore()}
+// Đường mờ: giữ lại vị trí đo tỉ lệ vàng sau khi tắt, để thiết kế biết đặt mi/mày ở đâu
+function gGhost(c,sc){if(!G||G.ghost===false||!G.t5||!G.t5m)return;const X=Math.max(IW,IH)*2,xs=G.t5.xs.slice().sort((a,b)=>a-b);c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
+ c.setLineDash([7/sc,6/sc]);c.lineWidth=1/sc;const ln=(x0,y0,x1,y1,col)=>{c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=2/sc;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.strokeStyle=col;c.lineWidth=1/sc;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
+ xs.forEach(x=>ln(x,-X,x,X,'rgba(95,211,196,.55)'));ln(-X,G.t5.y,X,G.t5.y,'rgba(242,181,51,.6)');ln(0,-X,0,X,'rgba(232,52,63,.4)');
+ if(KIND==='brow'&&G.bY!=null)ln(-X,bBase(),X,bBase(),'rgba(242,181,51,.5)');c.restore()}
 function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?.5:1)/sc;c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th);
  const line=(x0,y0,x1,y1,col,sel)=>{c.lineWidth=lw+.8/sc;c.strokeStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
   c.lineWidth=lw;c.strokeStyle=sel?'#f0a3bb':col;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
@@ -413,6 +418,7 @@ function gLines(c,sc,edit){if(!G)return;const X=Math.max(IW,IH)*2,lw=(G.thin?.5:
   T3.forEach(([k,n],i)=>{const tw=c.measureText(n).width;c.fillStyle='rgba(42,23,21,.75)';c.fillRect(lx-4/sc,ys[i]-fs-6/sc,tw+8/sc,fs+6/sc);c.fillStyle='#f2b533';c.fillText(n,lx,ys[i]-5/sc)});
   for(let i=0;i<3;i++){const pc=Math.round((ys[i+1]-ys[i])/tot*100),y=(ys[i]+ys[i+1])/2,t=`${i+1} · ${pc}%`,tw=c.measureText(t).width,ok=Math.abs(pc-33.3)<=3;
    c.fillStyle=ok?'rgba(46,125,79,.85)':'rgba(176,106,18,.9)';c.fillRect(IW*.3-4/sc,y-fs,tw+8/sc,fs+8/sc);c.fillStyle='#fff';c.fillText(t,IW*.3,y+1/sc)}}
+ if(!G.t5on){c.restore();gGhost(c,sc);c.save();c.translate(G.O[0],G.O[1]);c.rotate(G.th)}
  if(G.t5on){const t=G.t5,xs=t.xs.slice().sort((a,b)=>a-b),tot=xs[5]-xs[0],fs=13/sc;c.font=`600 ${fs}px "Be Vietnam Pro"`;
   line(-X,t.y,X,t.y,'#f2b533',G.sel==='t5y');xs.forEach((x,i)=>line(x,-X,x,X,'#5fd3c4',G.sel==='t5x'+i));
   const NM=['Mép mặt','Đuôi mắt','Đầu mắt','Đầu mắt','Đuôi mắt','Mép mặt'];
@@ -440,7 +446,7 @@ function gHit(p){if(!G||G.lock)return null;const q=toL(p),tol=(matchMedia('(poin
  for(let i=0;i<G.hl.length;i++)if(Math.abs(q[1]-G.hl[i].y)<tol)return{k:'hl',i};
  if(Math.abs(q[0])<tol)return{k:'O',off:sub(G.O,p)};
  return null}
-function gDrag(d,p){const q=toL(p);if(G&&/^(t5|O$|rot)/.test(d.k||''))G.t5dirty=true;
+function gDrag(d,p){const q=toL(p);if(G&&/^(t5|O$|rot)/.test(d.k||''))G.t5dirty=true;if(G&&/^t5/.test(d.k||''))G.t5m=true;
  if(d.k==='rot'){const v=sub(p,G.O);G.th=Math.atan2(v[0],-v[1]);G.sel='O'}
  else if(d.k==='O'){G.O=add(p,d.off);G.sel='O'}
  else if(d.k==='vp'){G.vp[d.i].x=Math.abs(q[0]);G.sel='vp'+d.i}
@@ -482,6 +488,7 @@ function draw(){clampV();const W=cv.clientWidth,Hh=cv.clientHeight;dpr=devicePix
  if(mode==='measure'&&msub==='points'&&showPts)guides(ctx,view.s);
  mmLabels(ctx,view.s);
  if(G&&(mode==='measure'&&msub==='lines'||G.show&&showPts))gLines(ctx,view.s,mode==='measure'&&msub==='lines'&&showPts&&!split);
+ else if(G&&mode!=='measure')gGhost(ctx,view.s);
  if((mode==='measure'?showPts:editPts)&&!split){handles().forEach(([k,p,t])=>{const r=DOT/view.s,on=drag&&drag.k===k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.lineWidth=1.5/view.s;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.stroke();ctx.lineWidth=.8/view.s;ctx.strokeStyle=on?'#f0a3bb':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],Math.max(.6,DOT*.16)/view.s,0,7);ctx.fillStyle=on?'#f0a3bb':'#c2335f';ctx.fill();
   if(t&&mode==='measure')label(ctx,t,p[0]+(DOT+6)/view.s,p[1]-(DOT+3)/view.s,view.s)})}
  if(split){ctx.setTransform(dpr,0,0,dpr,0,0);const x=splitX*W;ctx.fillStyle='#fff';ctx.fillRect(x-1.5,0,3,Hh);ctx.beginPath();ctx.arc(x,Hh/2,16,0,7);ctx.fill();
@@ -557,7 +564,7 @@ window.applySample=function(){const k=IW/1284,P=(x,y)=>[x*k,y*k];
   R:{in:P(550,735),out:P(370,725),iris:P(465,715),lid:P(465,688),wing:P(558,960),n5:P(600,970),iO:P(430,715),mouth:P(518,1115)},
   Lf:{in:P(750,735),out:P(920,725),iris:P(825,712),lid:P(825,686),wing:P(742,960),n5:P(700,970),iO:P(860,712),mouth:P(782,1115)},
   l2:P(300,630),l3:P(300,598),l4:P(300,566)};
- if(G){G.O=P(650,620);G.th=0;G.t3={hair:-375*k,brow:0,nose:355*k,chin:710*k};G.t5={xs:[-395,-280,-100,100,270,395].map(v=>v*k),y:105*k};G.t5on=true;G.t3on=false;G.bY=null}
+ if(G){G.O=P(650,620);G.th=0;G.t3={hair:-375*k,brow:0,nose:355*k,chin:710*k};G.t5={xs:[-395,-280,-100,100,270,395].map(v=>v*k),y:105*k};G.t5on=true;G.t3on=false;G.bY=null;G.t5m=true}
  brows=null;window._msnap=measSnap();panel();redraw()};
 (async()=>{let k=null;try{k=sessionStorage.getItem('tnKeep');sessionStorage.removeItem('tnKeep')}catch(e){}if(!k)return;
  try{const S=await IDB.get('sess');if(!S||!S.blob)return;const im=new Image();im.onload=()=>{useImage(im);if(S.L)L=S.L;if(S.G)G=S.G;ptsOK=!!S.ptsOK;brows=null;window._msnap=measSnap();panel();redraw();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(S.blob)}catch(e){console.warn(e)}})();
@@ -752,20 +759,20 @@ function panel(){_lk();const p=$('panel');
  <div class="sec"><h4>3 · Độ cong</h4>${chips(CURLS.map(c=>[c,c]),LASH.curl,'curl')}</div>
  <div class="sec"><h4>4 · Màu</h4>${sws(LCOL,LASH.color,'lcol')}</div>
  <div class="sec"><h4>5 · Chiều dài mi (mm) & độ dày</h4><div class="zones">${LASH.zones.map((v,i)=>`<div class="zr"><span>${ZN[i]}</span><button data-z="${i}" data-d="-1">−</button><b>${v} mm</b><button data-z="${i}" data-d="1">+</button></div>`).join('')}<div class="zr"><span>Tất cả</span><button data-z="all" data-d="-1">−</button><b></b><button data-z="all" data-d="1">+</button></div></div><label class="ck"><input type="checkbox" id="cMM" ${LASH.showMM?'checked':''}> Luôn hiện số mm (mặc định chỉ hiện khi đang chỉnh)</label>${rgI('Độ dày','rDens',.6,1.5,.05,LASH.dens,v=>Math.round(v*100)+'%',!window.PRO)}${rgI('Sợi to','rThk',.6,1.6,.05,LASH.thick,v=>Math.round(v*100)+'%',!window.PRO)}</div>
- <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label>
+ <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label><label class="ck"><input type="checkbox" id="cGh" ${G&&G.ghost!==false?'checked':''}> Đường mờ tỉ lệ vàng</label>
  <p class="note">Độ dài tính theo bề ngang mắt ≈ 30mm, nên chỉ để tham khảo khi tư vấn.</p>`}
  else if(KIND==='liner'){p.innerHTML=`<div class="sec"><h4>1 · Kiểu</h4>${chips(LSTY,LINER.style,'lstyle')}</div>
  <div class="sec"><h4>2 · Màu</h4>${sws(NCOL,LINER.color,'ncol')}</div>
  <div class="sec"><h4>3 · Dáng</h4>${rgI('Độ dày','rLT',.5,2,.05,LINER.thick,v=>Math.round(v*100)+'%')}${rgI('Đuôi dài','rLW',0,2,.05,LINER.wing,v=>Math.round(v*100)+'%')}${rgI('Góc đuôi','rLA',0,40,1,LINER.angle,v=>v+'°')}${rgI('Độ đậm','rLO',.3,1,.05,LINER.op,v=>Math.round(v*100)+'%')}</div>
- <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label>`+brushSec()}
+ <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label><label class="ck"><input type="checkbox" id="cGh" ${G&&G.ghost!==false?'checked':''}> Đường mờ tỉ lệ vàng</label>`+brushSec()}
  else{p.innerHTML=`<div class="sec"><h4>1 · Dáng</h4>${chips(SHAPES,BROW.shape,'shape')}<div class="row" style="margin-top:8px"><button class="btn ghost" id="bAuto">Đặt lại theo tỉ lệ</button></div></div>
  <div class="sec"><h4>2 · Kỹ thuật</h4>${chips(STYLES,BROW.style,'style')}</div>
  <div class="sec"><h4>3 · Màu mực</h4>${sws(BCOL,BROW.color,'bcol')}</div>
  <div class="sec"><h4>4 · Độ đậm & độ dày</h4>${rgI('Độ đậm','rOp',.2,1,.05,BROW.op,v=>Math.round(v*100)+'%')}${rgI('Độ dày','rBT',.6,1.5,.05,BROW.thick,v=>Math.round(v*100)+'%')}
- <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label>
+ <label class="ck"><input type="checkbox" id="cG" ${G&&G.show?'checked':''}> Hiện đường kẻ đo</label><label class="ck"><input type="checkbox" id="cGh" ${G&&G.ghost!==false?'checked':''}> Đường mờ tỉ lệ vàng</label>
  <label class="ck"><input type="checkbox" id="cSync" ${BROW.sync?'checked':''}> Kéo một bên, bên kia đối xứng theo</label></div>`+tnSec()+brushSec();
   $('bAuto').onclick=()=>{brows=null;redraw()};$('cSync').onchange=e=>BROW.sync=e.target.checked}
- if($('cG'))$('cG').onchange=e=>{G.show=e.target.checked;redraw()};
+ if($('cG'))$('cG').onchange=e=>{G.show=e.target.checked;redraw()};if($('cGh'))$('cGh').onchange=e=>{G.ghost=e.target.checked;redraw()};
  bindBrush();bindTN();
  p.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,f=b.dataset.fn;if(locked(f,v)){toast(PROMSG);return}
   ({lstyle:()=>LINER.style=v,ncol:()=>LINER.color=v,tech:()=>{LASH.tech=v;LASH.stamp=null},map:()=>{LASH.map=v;LASH.stamp=null;if(MAPZ[v])LASH.zones=[...MAPZ[v]]},curl:()=>{LASH.curl=v},lcol:()=>LASH.color=v,shape:()=>{BROW.shape=v;brows=null},tnb:()=>{TB.kind=v;TB.on=true;BR.on=false;editPts=false;ptsBtn()},tnc:()=>{TB.color=v;TB.on=true;BR.on=false},style:()=>BROW.style=v,bcol:()=>BROW.color=v})[f]();panel();redraw()});
@@ -1448,7 +1455,7 @@ $('bCam').onclick=()=>{const f=$('file');f.setAttribute('capture','environment')
 try{if(new URLSearchParams(location.search).get('tool')==='cam'){const w=setInterval(()=>{if(!document.querySelector('.amodal')&&document.readyState==='complete'){clearInterval(w);open()}},400)}}catch(e){}
 })();
 </script>
-<script>window.APPV='34';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
+<script>window.APPV='35';if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller,rel=false;
 navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rel&&!document.querySelector('.cam:not([hidden])')){rel=true;location.reload()}had=true})}
 addEventListener('load',()=>{const sd=document.getElementById('side');if(sd){const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.5;padding:14px 4px';v.textContent='Phiên bản '+window.APPV;sd.appendChild(v)}})</script>
